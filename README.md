@@ -17,25 +17,25 @@ enthalten, die nach Kosten verwertbar ist.
 ## Ergebnis
 
 <!-- RESULTS:START -->
-Out-of-sample 2026-01-01 bis 2026-11-20 (324 Liefertage), Walk-forward mit monatlichem Refit, 10 MW je gehandelter Viertelstunde, Kosten 0,25 €/MWh je Leg plus 1,0 €/MWh Slippage gegen ID-AEP. Stand 2026-11-22.
+Out-of-sample 2026-01-01 bis 2026-11-27 (331 Liefertage), Walk-forward mit monatlichem Refit, 10 MW je gehandelter Viertelstunde, Kosten 0,25 €/MWh je Leg plus 1,0 €/MWh Slippage gegen ID-AEP. Stand 2026-11-29.
 
 | Kennzahl | Modell |
 |---|---:|
-| Netto-PnL | +152 275 € |
-| Netto je gehandelter MWh | +3,97 € |
-| Gehandeltes Volumen | 38 322 MWh |
-| t-Wert Tages-PnL (Newey-West) | 1,95 |
-| Sharpe p. a. (Tages-PnL) | 2,02 |
-| Max. Drawdown | -67 736 € |
-| Break-even-Slippage gegen ID-AEP | 5,0 €/MWh |
-| Netto-PnL, Spread auf ±200 €/MWh gekappt | +137 765 € (t 3,05) |
+| Netto-PnL | +152 813 € |
+| Netto je gehandelter MWh | +3,88 € |
+| Gehandeltes Volumen | 39 335 MWh |
+| t-Wert Tages-PnL (Newey-West) | 1,91 |
+| Sharpe p. a. (Tages-PnL) | 1,99 |
+| Max. Drawdown | -64 250 € |
+| Break-even-Slippage gegen ID-AEP | 4,9 €/MWh |
+| Netto-PnL, Spread auf ±200 €/MWh gekappt | +152 364 € (t 3,28) |
 
-**Vorab festgelegtes Kriterium** (Tages-PnL schlägt jede Baseline mit HAC-t > 2): **nicht erfüllt**. Signifikant besser als „Immer short“ (t 3,46); nicht signifikant gegen „Immer long“ (t -0,47), „Vorzeichen je Viertelstunde (28 T)“ (t 0,71), „Letztes bekanntes Vorzeichen“ (t 0,83).
+**Vorab festgelegtes Kriterium** (Tages-PnL schlägt jede Baseline mit HAC-t > 2): **nicht erfüllt**. Signifikant besser als „Immer short“ (t 3,35); nicht signifikant gegen „Immer long“ (t -0,37), „Vorzeichen je Viertelstunde (28 T)“ (t 0,72), „Letztes bekanntes Vorzeichen“ (t 0,80).
 
-- „Immer long“ liegt ungekappt bei +224 318 €, mit Spread-Cap ±200 €/MWh bei +29 952 €: überwiegend Spike-Prämie. Mit gekappten Spreads liegt das Modell vorn, aber nicht signifikant (t 0,97).
+- „Immer long“ liegt ungekappt bei +209 615 €, mit Spread-Cap ±200 €/MWh bei +15 249 €: überwiegend Spike-Prämie. Mit gekappten Spreads liegt das Modell vorn, aber nicht signifikant (t 1,22).
 - Der Edge kommt aus den NWP-Features: ohne sie -65 617 € (t -1,09).
-- Asymmetrisch und konzentriert: Long +181 537 €, Short -29 262 €; ohne die 10 besten Tage -8 630 €.
-- Die vor dem ersten Backtest fixierte Erstversion liegt bei +151 683 € (t 1,95); die Änderungen danach sind unten dokumentiert.
+- Asymmetrisch und konzentriert: Long +175 531 €, Short -22 718 €; ohne die 10 besten Tage -2 430 €.
+- Die vor dem ersten Backtest fixierte Erstversion liegt bei +100 865 € (t 1,21); die Änderungen danach sind unten dokumentiert.
 
 **Einordnung:** Messbarer, aber schwacher Edge, statistisch nicht von einfachen Baselines zu trennen und abhängig von der Ausführungsqualität gegen den Index.
 
@@ -43,28 +43,28 @@ Out-of-sample 2026-01-01 bis 2026-11-20 (324 Liefertage), Walk-forward mit monat
 
 | Strategie | Netto € | €/MWh | t (HAC) | Max. DD € | Netto €, Spread ±200 gekappt |
 |---|---:|---:|---:|---:|---:|
-| **Modell** | +152 275 | +3,97 | 1,95 | -67 736 | +137 765 |
-| Immer long | +224 318 | +2,88 | 1,55 | -129 624 | +29 952 |
-| Immer short | -457 598 | -5,88 | -3,16 | -490 198 | -263 232 |
-| Vorzeichen je Viertelstunde (28 T) | +91 190 | +1,17 | 1,03 | -57 401 | +34 789 |
-| Letztes bekanntes Vorzeichen | +64 100 | +0,82 | 0,72 | -66 427 | -12 842 |
+| **Modell** | +152 813 | +3,88 | 1,91 | -64 250 | +152 364 |
+| Immer long | +209 615 | +2,64 | 1,43 | -129 624 | +15 249 |
+| Immer short | -447 935 | -5,64 | -3,06 | -490 198 | -253 569 |
+| Vorzeichen je Viertelstunde (28 T) | +91 167 | +1,15 | 1,03 | -57 401 | +34 766 |
+| Letztes bekanntes Vorzeichen | +64 203 | +0,81 | 0,72 | -66 427 | -12 739 |
 
 **Robustheit** (Auszug; gleiche Splits, gleiche Kosten):
 
 | Variante | Netto € | t (HAC) |
 |---|---:|---:|
-| Erstversion (vor dem ersten Backtest fixiert) | +151 683 | 1,95 |
-| **Hauptmodell** | +152 275 | 1,95 |
-| mit DA-Lastprognose als Feature | +135 742 | 1,64 |
+| Erstversion (vor dem ersten Backtest fixiert) | +100 865 | 1,21 |
+| **Hauptmodell** | +152 813 | 1,91 |
+| mit DA-Lastprognose als Feature | +131 417 | 1,56 |
 | ohne NWP-Features | -65 617 | -1,09 |
-| NWP nur im Vintage des Previous-Runs-Archivs | +99 078 | 1,44 |
-| fixe Schwelle 2 €/MWh statt Auswahl | +31 186 | 0,26 |
-| Teststart Dezember 2025 | +130 575 | 1,63 |
-| Einzel-Fit statt Seed-Mittel (Seeds 0–4) | +73 242 bis +167 749 | 0,93 bis 2,28 |
+| NWP nur im Vintage des Previous-Runs-Archivs | +95 344 | 1,46 |
+| fixe Schwelle 2 €/MWh statt Auswahl | +22 949 | 0,19 |
+| Teststart Dezember 2025 | +131 113 | 1,60 |
+| Einzel-Fit statt Seed-Mittel (Seeds 0–4) | +99 957 bis +149 964 | 1,27 bis 2,15 |
 
 Alle 27 Varianten, Kostensensitivität, Long/Short, Monatswerte, Ex-post-Regression und Datenprüfung: [reports/REPORT.md](reports/REPORT.md).
 
-**Ex post:** 1 GW positiver Prognosefehler (Ist minus ÜNB-Day-Ahead-Prognose) verschiebt den Spread um -8,2 €/MWh Solar (t -14,0), -5,2 €/MWh Wind onshore (t -6,6), -5,8 €/MWh Wind offshore (t -5,1) (Spread auf ±200 €/MWh gekappt, Newey-West).
+**Ex post:** 1 GW positiver Prognosefehler (Ist minus ÜNB-Day-Ahead-Prognose) verschiebt den Spread um -8,2 €/MWh Solar (t -14,2), -5,2 €/MWh Wind onshore (t -6,6), -5,9 €/MWh Wind offshore (t -5,3) (Spread auf ±200 €/MWh gekappt, Newey-West).
 
 <!-- RESULTS:END -->
 
