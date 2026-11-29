@@ -230,11 +230,10 @@ entscheidet der Live-Track-Record.
   dem nächsten Signal gilt die Kostenuntergrenze.
 
 <!-- LIVE:START -->
-47 Tage abgerechnet (2026-10-10 bis 2026-11-27): netto +2 519 € auf 4 840 MWh (+0,52 €/MWh). Tage im Plus: 16 von 47. t (HAC): 0,17. Max. Drawdown: -13 816 €.
+48 Tage abgerechnet (2026-10-10 bis 2026-11-28): netto +1 515 € auf 4 858 MWh (+0,31 €/MWh). Tage im Plus: 16 von 48. t (HAC): 0,10. Max. Drawdown: -13 816 €.
 
 | Liefertag | Signal fertig (UTC) | Viertelstunden | MWh | Netto € | kumuliert € |
 |---|---|---:|---:|---:|---:|
-| 2026-11-14 | 2026-11-13 09:50 | 0 | 0,0 | +0 | +2 043 |
 | 2026-11-15 | 2026-11-14 09:50 | 0 | 0,0 | +0 | +2 043 |
 | 2026-11-16 | 2026-11-15 09:49 | 0 | 0,0 | +0 | +2 043 |
 | 2026-11-17 | 2026-11-16 09:50 | 18 | 45,0 | +130 | +2 174 |
@@ -248,10 +247,11 @@ entscheidet der Live-Track-Record.
 | 2026-11-25 | 2026-11-24 09:50 | 0 | 0,0 | +0 | +2 519 |
 | 2026-11-26 | 2026-11-25 09:50 | 0 | 0,0 | +0 | +2 519 |
 | 2026-11-27 | 2026-11-26 09:49 | 0 | 0,0 | +0 | +2 519 |
+| 2026-11-28 | 2026-11-27 09:49 | 7 | 17,5 | -1 004 | +1 515 |
 
 Kein Signal (kein Lauf rechtzeitig gestartet oder Data Guard, Grund im Actions-Log): 2026-10-11, 2026-10-12
 
-Warten auf ID-AEP: 2026-11-28, 2026-11-29
+Warten auf ID-AEP: 2026-11-29, 2026-11-30
 
 <!-- LIVE:END -->
 
