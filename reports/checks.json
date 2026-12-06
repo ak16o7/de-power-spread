@@ -1,17 +1,17 @@
 {
- "generated_at": "2026-12-01T06:52:04.944145+00:00",
+ "generated_at": "2026-12-06T07:07:27.611032+00:00",
  "weather": [
   {
    "model": "icon_eu",
    "overlap": [
     "2026-04-05 00:00:00+00:00",
-    "2026-10-31 23:00:00+00:00"
+    "2026-11-30 23:00:00+00:00"
    ],
    "variables": 10,
    "lead_days": {
     "1": {
-     "pairs": 80640,
-     "identified": 79272,
+     "pairs": 92160,
+     "identified": 79453,
      "ambiguous": 53,
      "lead_h": {
       "min": 24,
@@ -21,21 +21,21 @@
      "fresher_than_claimed": 0
     },
     "2": {
-     "pairs": 80640,
-     "identified": 66706,
-     "ambiguous": 11342,
+     "pairs": 92160,
+     "identified": 66716,
+     "ambiguous": 11513,
      "lead_h": {
       "min": 45,
       "median": 50,
       "max": 53
      },
-     "fresher_than_claimed": 140
+     "fresher_than_claimed": 145
     }
    },
    "live_publication_delay_h": {
-    "runs": 492,
-    "min": 2.86,
-    "max": 4.27,
+    "runs": 522,
+    "min": 2.82,
+    "max": 5.81,
     "assumed_for_archive": 4.5
    }
   },
@@ -43,14 +43,14 @@
    "model": "ecmwf_ifs",
    "overlap": [
     "2025-10-01 00:00:00+00:00",
-    "2026-10-31 23:00:00+00:00"
+    "2026-11-30 23:00:00+00:00"
    ],
    "variables": 10,
    "lead_days": {
     "1": {
-     "pairs": 152064,
-     "identified": 120739,
-     "ambiguous": 812,
+     "pairs": 163584,
+     "identified": 131474,
+     "ambiguous": 842,
      "lead_h": {
       "min": 18,
       "median": 27,
@@ -59,9 +59,9 @@
      "fresher_than_claimed": 6
     },
     "2": {
-     "pairs": 152064,
-     "identified": 117259,
-     "ambiguous": 16,
+     "pairs": 163584,
+     "identified": 128005,
+     "ambiguous": 37,
      "lead_h": {
       "min": 29,
       "median": 51,
@@ -71,7 +71,7 @@
     }
    },
    "live_publication_delay_h": {
-    "runs": 250,
+    "runs": 270,
     "min": 5.95,
     "max": 8.16,
     "assumed_for_archive": 8.5
@@ -79,6 +79,6 @@
   }
  ],
  "hf_revisions": [
-  "f0120d104201867db5183023dea73470348f32c8"
+  "fde96e730ee02d9715e04788d8f713ccd05a3611"
  ]
 }
