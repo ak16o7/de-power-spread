@@ -1,7 +1,6 @@
 # Externes Review vom Dezember 2026, nachgerechnet
 
-Anfang Dezember, nach zwei Liefertagen mit Verlusten auf der Short-Seite, kam ein ausführliches
-Review zur Strategie. Die Kernaussagen: Die Shorts verlieren schon im Backtest Geld, die
+Year-End Review zur Strategie. Die Kernaussagen: Die Shorts verlieren schon im Backtest Geld, die
 gemeinsame Schwelle für Long und Short versteckt das, die Prognose ist nicht kalibriert, und das
 Modell sollte sich schneller an neue Marktphasen anpassen. Vorgeschlagen waren neun Tests: nur
 Long, getrennte Schwellen, Kalibrierung je Richtung, stärkere Gewichtung neuer Tage (Halbwertszeit
