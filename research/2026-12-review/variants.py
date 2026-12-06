@@ -1,4 +1,4 @@
-"""Variants from an external review (December 2026), on the engine's own walk-forward.
+"""Year-end review 2026: variants aimed at the model's known weak spots, on the engine's own walk-forward.
 
 Same data, features, splits, costs and threshold grid as dps.robustness. The main model
 is run here again, so every variant is compared with it on identical inputs (paired

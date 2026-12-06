@@ -1,22 +1,45 @@
-# Review vom Dezember 2026, nachgerechnet
+# Year-End Review 2026
 
-Year-End Review zur Strategie. Beobachtungen/Hypothesen: Die Shorts verlieren schon im Backtest Geld, die
-gemeinsame Schwelle für Long und Short versteckt das, die Prognose ist nicht kalibriert, und das
-Modell sollte sich schneller an neue Marktphasen anpassen. Vorgeschlagen waren neun Tests: nur
-Long, getrennte Schwellen, Kalibrierung je Richtung, stärkere Gewichtung neuer Tage (Halbwertszeit
-30, 60, 90, 180 Tage), rollierende Fenster (60, 90, 180 Tage), eine tägliche Bias-Korrektur,
-Quantilmodell mit Sizing nach Risiko und ein Knappheitsmodell mit mehr Fundamentaldaten. Dazu
-kam die Kritik am Winsorizing des Trainingsziels.
+Zum Jahresende wird das Modell gegen seine eigenen Schwachstellen getestet. Ausgangspunkt sind
+Auffälligkeiten aus Backtest und Live-Betrieb und die Punkte, die im README unter „Grenzen“
+stehen. Aus jedem Punkt folgt eine Vermutung und daraus ein konkreter Test. Jeder Test wurde
+einmal gerechnet, alle Ergebnisse stehen hier, auch die schlechten. Am Modell ändert sich dadurch
+nichts.
 
-Hier steht alles, was sich davon mit den vorhandenen Daten sauber rechnen ließ. Am Modell
-ändert sich dadurch nichts.
+## Ausgangspunkte
+
+1. **Die Shorts verlieren.** Im Backtest bis 29.11. verdient die Long-Seite rund +170k, die
+   Short-Seite verliert rund 20k. Live lagen die Shorts an den ersten beiden Dezembertagen im
+   Minus. Die Schwelle wird für beide Seiten gemeinsam auf dem Gesamtergebnis gewählt, ein
+   schwacher Short-Teil kann sich also hinter guten Longs verstecken.
+   Tests: nur Long, Shorts weglassen, getrennte Schwellen, Short nur dann, wenn auch eine
+   Quantilprognose (80 %) unter 0 liegt.
+2. **Die Prognose ist nicht kalibriert.** Im Mittel kommt nur etwa ein Viertel der
+   prognostizierten Abweichung an. Gehandelt wird trotzdem auf der rohen Prognose, immer mit
+   10 MW.
+   Tests: Kalibrierung je Richtung (Achsenabschnitt und Steigung, nur auf Prognosen und
+   Ergebnissen, die beim monatlichen Fit bekannt sind), Größe nach Signalstärke.
+3. **Alle Trainingstage zählen gleich.** Das Training reicht bis Oktober 2025 zurück, ein Tag
+   aus dem letzten Winter wiegt so viel wie einer von letzter Woche. Verschiebt sich der Markt,
+   lernt das Modell das nur langsam.
+   Tests: neue Tage stärker gewichten (Halbwertszeit 30, 60, 90, 180 Tage), nur die letzten 60,
+   90 oder 180 Tage trainieren, tägliche Korrektur um den mittleren Fehler der letzten 7 bzw. 14
+   bekannten Tage.
+4. **Das Trainingsziel ist beschnitten.** Der Spread wird beim Training auf das 1. und 99.
+   Perzentil begrenzt. Genau in diesen Rändern liegt aber ein großer Teil des PnL.
+   Test: Ziel ohne Winsorizing.
+5. **Wenig Fundamentaldaten.** Außer Wetter, Preisen und Kalender kennt das Modell nichts über
+   die Knappheit im System: keine Last, keine Ausfälle, keine Importkapazität. Der naheliegende
+   Kandidat ist die Last.
+   Test: mit DA-Lastprognose, mit dem bekannten Vorbehalt beim Zeitstempel. Ausfälle und
+   Grenzkapazitäten siehe „Nicht gerechnet“.
 
 ## Vorgehen
 
 Gleicher Walk-forward, gleiche Features, Kosten und Schwellenregel wie im Backtest. Testzeitraum
 01.01.–29.11.2026 (333 Tage), Wetterdaten auf der Revision des veröffentlichten Backtests
 (`f0120d10`), Preise und ID-AEP am 06.12.2026 neu geladen. Damit kommt das Hauptmodell auf
-+149 279 € statt +144 647 €; der Unterschied liegt am Datenstand. Alle Varianten laufen auf genau
++149 279 € statt +144 647 € im Backtest vom 01.12.; der Unterschied liegt am Datenstand. Alle Varianten laufen auf genau
 diesen Daten und werden Tag für Tag gegen das Hauptmodell verglichen, t nach Newey-West wie im
 Report.
 
@@ -70,8 +93,8 @@ mit 10–14 liegt sie 22k darüber (t 0,80). Ein stabiler Effekt ist das nicht.
 
 ## Wo die Shorts Geld verlieren
 
-Das Review schließt aus dem negativen Short-Ergebnis, dass die Short-Seite strukturell schwach
-ist. Zerlegt man das Hauptmodell nach der Größe des Spreads, sieht es anders aus:
+Punkt 1 geht davon aus, dass die Short-Seite strukturell schwach ist. Zerlegt man das
+Hauptmodell nach der Größe des Spreads, sieht es anders aus:
 
 | Seite | Netto € | Trefferquote | Spread bis ±200 €/MWh | Spread über ±200 €/MWh |
 |---|---:|---:|---:|---:|
@@ -86,6 +109,9 @@ ordentlich. Was sie kostet, sind die Preisspitzen.
 Deshalb ist auch „Shorts weglassen“ keine Lösung, obwohl es mit +20k und dem kleineren Drawdown
 gut aussieht. Mit auf ±200 €/MWh gekappten Spreads fällt das Ergebnis von 140 719 € auf 92 323 €.
 Ohne Shorts hängt der Gewinn noch stärker an wenigen Spitzen.
+
+Wie dünn das negative Short-Ergebnis ist, zeigt auch der automatisch fortgeschriebene Backtest:
+Mit fünf Liefertagen mehr (bis 04.12., Stand 06.12.) liegt die Short-Seite bei +3 950 €.
 
 Live im Dezember, bis zur Abrechnung aus den Signaldateien nachgerechnet, mit denselben Kosten:
 Die Shorts liegen vom 01. bis 05.12. bei +14 508 €, die Longs bei −290 €. Nach −4 923 € und
