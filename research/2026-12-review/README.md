@@ -1,4 +1,4 @@
-# Externes Review vom Dezember 2026, nachgerechnet
+# Review vom Dezember 2026, nachgerechnet
 
 Year-End Review zur Strategie. Die Kernaussagen: Die Shorts verlieren schon im Backtest Geld, die
 gemeinsame Schwelle für Long und Short versteckt das, die Prognose ist nicht kalibriert, und das
