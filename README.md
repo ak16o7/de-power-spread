@@ -235,11 +235,10 @@ sind klar schlechter. Details in [research/2026-12-review](research/2026-12-revi
   dem nächsten Signal gilt die Kostenuntergrenze.
 
 <!-- LIVE:START -->
-54 Tage abgerechnet (2026-10-10 bis 2026-12-04): netto +27 592 € auf 5 465 MWh (+5,05 €/MWh). Tage im Plus: 18 von 54. t (HAC): 0,91. Max. Drawdown: -13 816 €.
+55 Tage abgerechnet (2026-10-10 bis 2026-12-05): netto +15 733 € auf 5 655 MWh (+2,78 €/MWh). Tage im Plus: 18 von 55. t (HAC): 0,67. Max. Drawdown: -13 816 €.
 
 | Liefertag | Signal fertig (UTC) | Viertelstunden | MWh | Netto € | kumuliert € |
 |---|---|---:|---:|---:|---:|
-| 2026-11-21 | 2026-11-20 09:50 | 0 | 0,0 | +0 | +2 174 |
 | 2026-11-22 | 2026-11-21 09:50 | 0 | 0,0 | +0 | +2 174 |
 | 2026-11-23 | 2026-11-22 09:50 | 2 | 5,0 | +345 | +2 519 |
 | 2026-11-24 | 2026-11-23 09:49 | 0 | 0,0 | +0 | +2 519 |
@@ -253,10 +252,11 @@ sind klar schlechter. Details in [research/2026-12-review](research/2026-12-revi
 | 2026-12-02 | 2026-12-01 09:49 | 52 | 130,0 | -249 | -3 539 |
 | 2026-12-03 | 2026-12-02 09:49 | 64 | 160,0 | +17 095 | +13 557 |
 | 2026-12-04 | 2026-12-03 09:49 | 70 | 175,0 | +14 036 | +27 592 |
+| 2026-12-05 | 2026-12-04 09:49 | 76 | 190,0 | -11 859 | +15 733 |
 
 Kein Signal (kein Lauf rechtzeitig gestartet oder Data Guard, Grund im Actions-Log): 2026-10-11, 2026-10-12
 
-Warten auf ID-AEP: 2026-12-05, 2026-12-06
+Warten auf ID-AEP: 2026-12-06, 2026-12-07
 
 <!-- LIVE:END -->
 
