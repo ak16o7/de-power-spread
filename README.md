@@ -200,10 +200,11 @@ Die Erstversion ist deshalb im Ergebnis und in der Robustheitstabelle ausgewiese
 Schwellenregel als eigene Variante. Weitere Änderungen am Modell sind nicht vorgesehen; ab hier
 entscheidet der Live-Track-Record.
 
-Ein externes Review vom Dezember 2026 schlug unter anderem getrennte Long-/Short-Regeln,
-Kalibrierung, stärkere Gewichtung neuer Tage und eine tägliche Bias-Korrektur vor. Nachgerechnet
-auf denselben Splits schlägt keine Variante das Hauptmodell über das Rauschen hinaus, mehrere
-sind klar schlechter. Details in [research/2026-12-review](research/2026-12-review/README.md).
+Zum Jahresende wurden die offensichtlichen Schwachstellen als Varianten gerechnet: getrennte
+Regeln für Long und Short, Kalibrierung, stärkere Gewichtung neuer Tage, kürzere
+Trainingsfenster, tägliche Bias-Korrektur, Ziel ohne Winsorizing. Auf denselben Splits schlägt
+keine Variante das Hauptmodell über das Rauschen hinaus, mehrere sind klar schlechter. Details in
+[research/2026-12-review](research/2026-12-review/README.md).
 
 ## Grenzen
 
