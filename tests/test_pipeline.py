@@ -170,7 +170,7 @@ def test_status_gate(planted, monkeypatch):
     day = end - timedelta(days=4)
     issue = issue_time(day)
     monkeypatch.setattr("dps.config.SIGNALS_DIR", str(root / "signals_status"))
-    for minutes, expect in ((-30, "too early"), (-10, "too early"), (4, "too early"), (6, "due"), (49, "due"),
+    for minutes, expect in ((-30, "too early"), (-10, "too early"), (9, "too early"), (11, "due"), (49, "due"),
                             (51, "too late")):
         monkeypatch.setenv("DPS_NOW", (issue + pd.Timedelta(minutes=minutes)).isoformat())
         assert live.status(day)["status"] == expect, minutes
@@ -199,3 +199,19 @@ def test_robustness_main_row_equals_backtest(planted):
     assert rows["no_weather"]["net_eur"] < rows["main"]["net_eur"]   # the planted signal lives in the weather
     md = robustness.markdown(rob)
     assert "Hauptmodell" in md and "ohne Wetter" in md and "nan" not in md.lower()
+
+
+def test_weather_gaps_note_missing_runs():
+    cet = pd.Timestamp("2026-12-01T10:00:00Z")      # 11:00 CET
+    cest = pd.Timestamp("2026-07-01T09:00:00Z")     # 11:00 CEST
+    for t in (cet, cest):
+        day = t.normalize()
+        assert live.expected_run("icon_eu", t) == day + pd.Timedelta(hours=3)
+        assert live.expected_run("ecmwf_ifs", t) == day
+    ok = {"icon_eu": pd.Timestamp("2026-12-01T06:00Z"), "ecmwf_ifs": pd.Timestamp("2026-12-01T00:00Z")}
+    assert live.weather_gaps(cet, ok) == []
+    gaps = live.weather_gaps(cet, {"icon_eu": pd.Timestamp("2026-11-30T21:00Z"), "ecmwf_ifs": None})
+    assert gaps == ["icon_eu: Lauf 01.12. 03 UTC fehlt, neuester 30.11. 21 UTC",
+                    "ecmwf_ifs: Lauf 01.12. 00 UTC fehlt, neuester keiner"]
+    md = live.live_markdown(pd.DataFrame(columns=["day", "late", "net_eur", "mwh"]), [], [], {"2026-12-02": gaps[0]})
+    assert "Wetterlauf fehlte" in md and "2026-12-02" in md

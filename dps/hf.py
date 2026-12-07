@@ -114,6 +114,17 @@ def weather(model: str, start: date, end: date, archive_only: bool = False) -> p
     return df.sort_values(["valid", "available_at"], kind="stable").reset_index(drop=True)
 
 
+def newest_run(model: str, as_of: pd.Timestamp) -> pd.Timestamp | None:
+    """Start time (UTC) of the newest complete run of `model` available at `as_of`."""
+    d = as_of.tz_convert("UTC").date()
+    runs = _read(_month_patterns(f"weather/runs/{model}", d - timedelta(days=2), d + timedelta(days=1),
+                                 yearly_dir=False))
+    if runs.empty or "run" not in runs:
+        return None
+    ok = pd.to_datetime(runs["available_at"], utc=True) <= as_of
+    return pd.to_datetime(runs.loc[ok, "run"], utc=True).max() if ok.any() else None
+
+
 def generation(stream: str, start: date, end: date, area: str = "DE") -> pd.DataFrame:
     """Wide quarter-hour frame (solar, wind_on, wind_off) of an ENTSO-E stream: a75 or a69_da."""
     df = _read(_month_patterns(f"entsoe/{stream}/{area}", start - timedelta(days=1), end, yearly_dir=True))

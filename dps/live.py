@@ -1,6 +1,6 @@
 """Live track record: a signal for tomorrow before the auction, settled once the ID-AEP is out.
 
-signal: runs between 11:05 and 11:50 local (GitHub Actions, started by an external
+signal: runs between 11:10 and 11:50 local (GitHub Actions, started by an external
         scheduler; GitHub's own cron slots are only a fallback; the first run inside the
         window writes the file). The window opens after the 11:00 decision time on purpose:
         weather published shortly before 11:00 reaches the dataset only with the next
@@ -38,7 +38,7 @@ from .model import SpreadModel, data_problem, decide
 from .util import BERLIN, gate_closure, issue_time, now, qh_index, spread_known_at
 
 LOG = logging.getLogger(__name__)
-WINDOW_OPENS_MIN_AFTER_ISSUE = 5       # 11:05 local, data as of 11:00 has reached the dataset
+WINDOW_OPENS_MIN_AFTER_ISSUE = 10      # 11:10 local: the recorder's 11:00 upload landed 11:04-11:10
 WINDOW_CLOSES_MIN_BEFORE_GATE = 10     # 11:50 local
 
 
@@ -100,6 +100,24 @@ def window(day: date) -> tuple[pd.Timestamp, pd.Timestamp]:
             gate_closure(day) - pd.Timedelta(minutes=WINDOW_CLOSES_MIN_BEFORE_GATE))
 
 
+def expected_run(model: str, as_of: pd.Timestamp) -> pd.Timestamp:
+    """Newest run of `model` that is out at `as_of` even with the conservative publication bound."""
+    cycle = config.WEATHER_CYCLE_H[model]
+    t = as_of.tz_convert("UTC") - pd.Timedelta(hours=config.ARCHIVE_DELAY_H[model])
+    return t.floor(f"{cycle}h")
+
+
+def weather_gaps(as_of: pd.Timestamp, newest: dict[str, pd.Timestamp | None]) -> list[str]:
+    """One note per weather model whose expected run is not in the dataset. Never blocks a trade."""
+    out = []
+    for m, have in newest.items():
+        want = expected_run(m, as_of)
+        if have is None or have < want:
+            got = "keiner" if have is None else f"{have:%d.%m. %H} UTC"
+            out.append(f"{m}: Lauf {want:%d.%m. %H} UTC fehlt, neuester {got}")
+    return out
+
+
 def status(day: date | None = None) -> dict:
     """Is a signal due now? exists / too early / too late / due (cheap, no data needed)."""
     t = now()
@@ -142,6 +160,12 @@ def signal(day: date | None = None, force: bool = False) -> dict:
     side = decide(pred, threshold)
     wx_age = {m: float(target[f"diag_wx_age_h_{m}"].iloc[0]) if f"diag_wx_age_h_{m}" in target else None
               for m in config.WEATHER_MODELS}
+    try:
+        gaps = weather_gaps(as_of, {m: hf.newest_run(m, as_of) for m in config.WEATHER_MODELS})
+    except Exception as exc:                         # a note must never stop the signal
+        gaps = [f"Prüfung der Wetterläufe fehlgeschlagen: {exc}"]
+    for g in gaps:
+        LOG.warning("weather run missing: %s", g)
     out = pd.DataFrame({
         "ts_utc": target.index.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "local": target.index.tz_convert(BERLIN).strftime("%Y-%m-%d %H:%M"),
@@ -154,7 +178,7 @@ def signal(day: date | None = None, force: bool = False) -> dict:
         "gate_closure": gate_closure(day).isoformat(),
         "threshold_eur_mwh": threshold, "train_days": labelled_days, "features": len(cols),
         "quarter_hours": int(len(out)), "long": int((side > 0).sum()), "short": int((side < 0).sum()),
-        "size_mw": config.SIZE_MW, "weather_age_h": wx_age,
+        "size_mw": config.SIZE_MW, "weather_age_h": wx_age, "weather_gaps": gaps,
         "spread_last_known_day": str(target["diag_spread_last_known_day"].iloc[0]),
         "hf_revisions": hf.revisions_used(),
         "model": {"file": f"models/{day:%Y-%m}.pkl.gz", "loaded": loaded, "trained_at": info["trained_at"],
@@ -203,11 +227,13 @@ def settle() -> dict:
     t = now()
     da = store.read("da").set_index("ts")["da"].astype("float64")
     ida = store.read("id_aep").set_index("ts")["id_aep"].astype("float64")
-    rows, pending, signal_days = [], [], []
+    rows, pending, signal_days, gaps = [], [], [], {}
     for meta_path in sorted(Path(config.SIGNALS_DIR).glob("*.json")):
         meta = json.loads(meta_path.read_text())
         day = date.fromisoformat(meta["delivery_day"])
         signal_days.append(day)
+        if meta.get("weather_gaps"):
+            gaps[str(day)] = "; ".join(meta["weather_gaps"])
         sig = pd.read_csv(meta_path.with_suffix(".csv"))
         idx = pd.DatetimeIndex(pd.to_datetime(sig["ts_utc"], utc=True))
         prices = da.reindex(idx)
@@ -228,7 +254,7 @@ def settle() -> dict:
     live.mkdir(parents=True, exist_ok=True)
     ledger.to_csv(live / "ledger.csv", index=False)
     missing = missing_days(signal_days, t)
-    body = live_markdown(ledger, pending, missing)
+    body = live_markdown(ledger, pending, missing, gaps)
     (live / "SUMMARY.md").write_text("# Live-Track-Record\n\n" + body)
     report.update_section(Path(config.README), "LIVE", body)
     counted = ledger[~ledger["late"].astype(bool)] if not ledger.empty else ledger
@@ -236,7 +262,8 @@ def settle() -> dict:
             "net_eur": round(float(counted["net_eur"].sum()), 2) if len(counted) else 0.0}
 
 
-def live_markdown(ledger: pd.DataFrame, pending: list[str], missing: list[str] = ()) -> str:
+def live_markdown(ledger: pd.DataFrame, pending: list[str], missing: list[str] = (),
+                  gaps: dict[str, str] | None = None) -> str:
     f = report._fmt
     counted = ledger[~ledger["late"].astype(bool)] if not ledger.empty else ledger
     late = ledger[ledger["late"].astype(bool)] if not ledger.empty else ledger
@@ -244,6 +271,9 @@ def live_markdown(ledger: pd.DataFrame, pending: list[str], missing: list[str] =
     if missing:
         late_note += ("\n\nKein Signal (kein Lauf rechtzeitig gestartet oder Data Guard, Grund im "
                       f"Actions-Log): {', '.join(missing)}")
+    if gaps:
+        late_note += ("\n\nWetterlauf fehlte beim Signal (gehandelt und gezählt, nur Hinweis): "
+                      + ", ".join(f"{d} ({g})" for d, g in sorted(gaps.items())[-10:]))
     if counted.empty:
         return ("_Noch kein abgerechneter Tag. Signale liegen in `signals/`, abgerechnet wird, "
                 "sobald der ID-AEP veröffentlicht ist._" + late_note
