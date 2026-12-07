@@ -79,6 +79,10 @@ MIN_LEAD_H = 24
 # (hours) and the publication bound per model.
 ARCHIVE_LEAD_WINDOWS = ((24, 30), (48, 54))
 ARCHIVE_DELAY_H = {"icon_eu": 4.5, "ecmwf_ifs": 8.5}
+# Hours between two runs. With the publication bound above this gives the run that must be
+# out at the decision time (11:00: ICON-EU 03 UTC, ECMWF 00 UTC). Live notes it when the
+# dataset has no such run; that is a note on the signal, not a reason to skip the day.
+WEATHER_CYCLE_H = {"icon_eu": 3, "ecmwf_ifs": 6}
 DE_CENTER = (51.2, 10.4)
 POINTS = {  # name: (lat, lon, kind) -- same 16 points as de-power-forecast
     "SH": (54.3, 9.7, "onshore"), "NI_W": (52.9, 7.8, "onshore"), "NI_O": (52.6, 10.2, "onshore"),

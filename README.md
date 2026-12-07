@@ -179,8 +179,22 @@ Alle 27 Varianten, Kostensensitivität, Long/Short, Monatswerte, Ex-post-Regress
    monatlicher Refit +134,6k €, wöchentlich +99,8k €, täglich mit jeweils allen bekannten
    Labels +134,2k € (täglich minus monatlich −1 € je Tag, t = −0,01). Die Schwelle reagiert
    dabei empfindlich: Beim täglichen Refit wechselt sie an 144 von 326 Tagen.
+6. **Live-Signal erst nach 11:00** (ab Dezember 2026). Bis dahin lief das Signal um 10:47 mit
+   dem Datenstand von 10:47, der Backtest rechnet mit allem, was bis 11:00 veröffentlicht war.
+   Im Winter liegt dazwischen der ICON-EU-Lauf von 06 UTC: veröffentlicht gegen 10:30, im
+   Datensatz aber erst mit dem nächsten Upload des Recorders, meist zwischen 10:35 und 10:55.
+   Live hatte ihn deshalb vom 26.10. bis 29.11.2026 an 12 von 35 Tagen, der Backtest an
+   praktisch allen. Das Signalfenster öffnet jetzt um 11:10 (der Upload mit Stand 11:00 kam an den
+   geprüften Tagen zwischen 11:04 und 11:10 an), der Informationsstand bleibt 11:00; live sieht damit dasselbe
+   wie der Backtest. Modell und Backtest ändern sich nicht. Viel wert ist der Lauf laut Backtest
+   nicht (ohne ihn an diesen 35 Tagen −5,2k €, t = −0,6), es geht um die Gleichheit von Live und
+   Backtest. Ein später Start hilft nicht, wenn ein Lauf ganz fehlt: Für die Liefertage 02. und
+   03.12.2026 fehlten die ICON-Läufe von 00, 03 und 06 UTC, gerechnet wurde mit dem Lauf von
+   21 UTC am Vorabend. Seitdem vermerkt jedes Signal, wenn ein Lauf fehlt, der um 11:00 sicher
+   draußen ist (ICON-EU 03 UTC, ECMWF 00 UTC); der Live-Block listet diese Tage. Gehandelt wird
+   trotzdem, wie im Backtest.
 
-Punkte 1–4 sind bei der Prüfung der Testergebnisse aufgefallen, Punkt 5 im Live-Betrieb; begründet
+Punkte 1–4 sind bei der Prüfung der Testergebnisse aufgefallen, Punkte 5 und 6 im Live-Betrieb; begründet
 ist alles unabhängig von der Höhe des PnL. Alle drei Modelländerungen haben den Test-PnL erhöht oder unverändert gelassen.
 Die Erstversion ist deshalb im Ergebnis und in der Robustheitstabelle ausgewiesen, die alte
 Schwellenregel als eigene Variante. Weitere Änderungen am Modell sind nicht vorgesehen; ab hier
@@ -214,8 +228,10 @@ sind klar schlechter. Details in [research/2026-12-review](research/2026-12-revi
 
 ## Live-Track-Record
 
-- **Ablauf:** Täglich um 10:47 startet ein externer Scheduler (https://cron-job.org/) die GitHub Action über die API
-  (11:15 als Reserve, 18:30 für die Abrechnung). Sie erzeugt die Positionen für D+1 und
+- **Ablauf:** Täglich um 11:15 startet ein externer Scheduler (https://cron-job.org/) die GitHub Action über die API
+  (11:30 als Reserve, 18:30 für die Abrechnung). Informationsstand ist 11:00; das Signal läuft
+  erst danach, damit alles, was bis 11:00 veröffentlicht war, auch im Datensatz ist
+  (Änderung 6). Die Action erzeugt die Positionen für D+1 und
   committet sie nach `signals/`. Push-Zeitpunkt und Lauf-Protokoll belegen, dass das Signal vor
   Gate Closure existierte. GitHubs eigener Cron ist nur Fallback: Er startet geplante Läufe
   nach bestem Bemühen und hat vom 9. bis 11.10.2026 im Fenster keinen einzigen gestartet.
@@ -275,7 +291,7 @@ python -m dps run --robustness    # zusätzlich alle Varianten und die Datenprü
 ```
 
 - **Betrieb:** Workflows in `.github/workflows`, von außen per `workflow_dispatch`-API
-  gestartet: `Live` (Signal 10:47, Reserve 11:15, Abrechnung 18:30; Live-Block im README
+  gestartet: `Live` (Signal 11:15, Reserve 11:30, Abrechnung 18:30; Live-Block im README
   täglich neu), `Backtest` (sonntags 07:00 alles neu, Ergebnisblock im README); dazu `CI`. Optionale Secrets `ENTSOE_API_KEY`, `NTP_CLIENT_ID` und
   `NTP_CLIENT_SECRET` für die offiziellen APIs.
 - **Code:** alle Annahmen in `dps/config.py`; die Monatsmodelle des Live-Betriebs in `live/models/`; Features streng nach Verfügbarkeit in
