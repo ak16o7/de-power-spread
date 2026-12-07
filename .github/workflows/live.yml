@@ -2,16 +2,16 @@ name: Live
 
 # Signal for tomorrow before the 12:00 day-ahead auction, and settlement of earlier days.
 # Primary trigger: an external scheduler (cron-job.org) calls the workflow_dispatch API at
-# 10:47 and 11:15 local, and at 18:30 for settlement. GitHub's own cron is best effort: from
-# 9 to 11 Oct 2026 not one of its slots started inside the window. The slots below stay
-# as a fallback. `dps status` decides cheaply whether a signal is due, so duplicate runs
+# 11:15 and 11:30 local, and at 18:30 for settlement. The signal window opens at 11:05, after
+# the 11:00 decision time, so that everything published by 11:00 has reached the dataset.
+# GitHub's own cron is best effort: from 9 to 11 Oct 2026 not one of its slots started
+# inside the window. The slots below stay as a fallback. `dps status` decides cheaply whether a signal is due, so duplicate runs
 # do nothing. A signal finished after 11:50 is marked late and never counted.
 # The push of signals/YYYY-MM-DD.* and this run's log are the timestamped public record
 # (a commit date alone can be set by whoever commits).
 on:
   schedule:
-    - cron: "45,55 8 * * *"              # 10:45-10:55 CEST
-    - cron: "5,15,25,35,45,55 9 * * *"   # 11:05-11:55 CEST | 10:05-10:55 CET
+    - cron: "5,15,25,35,45 9 * * *"      # 11:05-11:45 CEST (10:05-10:45 CET: too early, no-op)
     - cron: "5,15,25,35,45 10 * * *"     # 11:05-11:45 CET
     - cron: "23 16 * * *"                # settlement only (yesterday's ID-AEP is out by then)
   workflow_dispatch:

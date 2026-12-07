@@ -8,7 +8,7 @@
   checks     are the weather time stamps true? archive vs. recorded runs -> reports/checks.json
   run        explain + backtest (+ robustness with --robustness) + report
   status     live: is a signal due now? (exists / too early / too late / due)
-  signal     live: tomorrow's positions -> signals/YYYY-MM-DD.csv (10:45-11:50 local)
+  signal     live: tomorrow's positions -> signals/YYYY-MM-DD.csv (11:05-11:50 local)
   settle     live: book signals whose ID-AEP is out -> live/ledger.csv, README
   demo       the whole pipeline on synthetic data, no keys needed (numbers are made up)
 """

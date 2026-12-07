@@ -1,8 +1,11 @@
 """Live track record: a signal for tomorrow before the auction, settled once the ID-AEP is out.
 
-signal: runs between 10:45 and 11:50 local (GitHub Actions, started by an external
+signal: runs between 11:05 and 11:50 local (GitHub Actions, started by an external
         scheduler; GitHub's own cron slots are only a fallback; the first run inside the
-        window writes the file). Same procedure as the backtest: the model of the
+        window writes the file). The window opens after the 11:00 decision time on purpose:
+        weather published shortly before 11:00 reaches the dataset only with the next
+        upload of the recorder (every 15 min), and a run at 10:47 often missed it although
+        the backtest has it. Same procedure as the backtest: the model of the
         delivery month (labels known at the decision time of the month's first day,
         threshold from the same validation rule), features from data available at
         min(now, 11:00 D-1). One model per month, as in the backtest: the month's first
@@ -35,7 +38,7 @@ from .model import SpreadModel, data_problem, decide
 from .util import BERLIN, gate_closure, issue_time, now, qh_index, spread_known_at
 
 LOG = logging.getLogger(__name__)
-WINDOW_OPENS_MIN_BEFORE_ISSUE = 15     # 10:45 local
+WINDOW_OPENS_MIN_AFTER_ISSUE = 5       # 11:05 local, data as of 11:00 has reached the dataset
 WINDOW_CLOSES_MIN_BEFORE_GATE = 10     # 11:50 local
 
 
@@ -93,7 +96,7 @@ def fit_month_model(day: date, t: pd.Timestamp, refit_reason: str | None = None)
 
 
 def window(day: date) -> tuple[pd.Timestamp, pd.Timestamp]:
-    return (issue_time(day) - pd.Timedelta(minutes=WINDOW_OPENS_MIN_BEFORE_ISSUE),
+    return (issue_time(day) + pd.Timedelta(minutes=WINDOW_OPENS_MIN_AFTER_ISSUE),
             gate_closure(day) - pd.Timedelta(minutes=WINDOW_CLOSES_MIN_BEFORE_GATE))
 
 

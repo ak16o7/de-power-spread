@@ -64,9 +64,11 @@ def test_live_signal_window_and_settlement(planted, monkeypatch):
     monkeypatch.setenv("DPS_NOW", (issue + pd.Timedelta(minutes=55)).isoformat())
     assert live.signal(day)["status"] == "too late"
     monkeypatch.setenv("DPS_NOW", (issue - pd.Timedelta(minutes=5)).isoformat())
+    assert live.signal(day)["status"] == "too early"      # 10:55: before the window
+    monkeypatch.setenv("DPS_NOW", (issue + pd.Timedelta(minutes=15)).isoformat())
     res = live.signal(day)
     assert res["status"] == "written" and not res["late"]
-    assert res["as_of"] == (issue - pd.Timedelta(minutes=5)).isoformat()
+    assert res["as_of"] == issue.isoformat()               # run at 11:15, data as of 11:00
     assert live.signal(day)["status"] == "exists"
     sig = pd.read_csv(root / "signals" / f"{day}.csv")
     assert set(sig["side"].unique()) <= {-1, 0, 1}
@@ -92,7 +94,7 @@ def test_live_uses_the_backtest_procedure(planted, monkeypatch):
     bt = res[(res["strategy"] == "model") & (res["day"] == str(day))].set_index("ts")["side"]
     assert len(bt) and (bt != 0).any()
     monkeypatch.setattr("dps.config.SIGNALS_DIR", str(root / "signals_proc"))
-    monkeypatch.setenv("DPS_NOW", issue_time(day).isoformat())
+    monkeypatch.setenv("DPS_NOW", (issue_time(day) + pd.Timedelta(minutes=15)).isoformat())
     out = live.signal(day)
     assert out["status"] == "written"
     sig = pd.read_csv(root / "signals_proc" / f"{day}.csv")
@@ -117,7 +119,7 @@ def test_live_freezes_one_model_per_month(planted, monkeypatch, tmp_path):
     first_of_month = d1.replace(day=1)
 
     def run(day):
-        monkeypatch.setenv("DPS_NOW", issue_time(day).isoformat())
+        monkeypatch.setenv("DPS_NOW", (issue_time(day) + pd.Timedelta(minutes=15)).isoformat())
         out = live.signal(day)
         assert out["status"] == "written"
         sig = pd.read_csv(tmp_path / "signals" / f"{day}.csv")
@@ -168,7 +170,8 @@ def test_status_gate(planted, monkeypatch):
     day = end - timedelta(days=4)
     issue = issue_time(day)
     monkeypatch.setattr("dps.config.SIGNALS_DIR", str(root / "signals_status"))
-    for minutes, expect in ((-30, "too early"), (-10, "due"), (49, "due"), (51, "too late")):
+    for minutes, expect in ((-30, "too early"), (-10, "too early"), (4, "too early"), (6, "due"), (49, "due"),
+                            (51, "too late")):
         monkeypatch.setenv("DPS_NOW", (issue + pd.Timedelta(minutes=minutes)).isoformat())
         assert live.status(day)["status"] == expect, minutes
 
