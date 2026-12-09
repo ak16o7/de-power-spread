@@ -252,11 +252,10 @@ keine Variante das Hauptmodell über das Rauschen hinaus, mehrere sind klar schl
   dem nächsten Signal gilt die Kostenuntergrenze.
 
 <!-- LIVE:START -->
-57 Tage abgerechnet (2026-10-10 bis 2026-12-07): netto +223 109 € auf 6 030 MWh (+37,00 €/MWh). Tage im Plus: 20 von 57. t (HAC): 1,06. Max. Drawdown: -13 816 €.
+58 Tage abgerechnet (2026-10-10 bis 2026-12-08): netto +215 592 € auf 6 245 MWh (+34,52 €/MWh). Tage im Plus: 20 von 58. t (HAC): 1,07. Max. Drawdown: -13 816 €.
 
 | Liefertag | Signal fertig (UTC) | Viertelstunden | MWh | Netto € | kumuliert € |
 |---|---|---:|---:|---:|---:|
-| 2026-11-24 | 2026-11-23 09:49 | 0 | 0,0 | +0 | +2 519 |
 | 2026-11-25 | 2026-11-24 09:50 | 0 | 0,0 | +0 | +2 519 |
 | 2026-11-26 | 2026-11-25 09:50 | 0 | 0,0 | +0 | +2 519 |
 | 2026-11-27 | 2026-11-26 09:49 | 0 | 0,0 | +0 | +2 519 |
@@ -270,10 +269,11 @@ keine Variante das Hauptmodell über das Rauschen hinaus, mehrere sind klar schl
 | 2026-12-05 | 2026-12-04 09:49 | 76 | 190,0 | -11 859 | +15 733 |
 | 2026-12-06 | 2026-12-05 09:49 | 55 | 137,5 | +225 | +15 958 |
 | 2026-12-07 | 2026-12-06 09:49 | 95 | 237,5 | +207 152 | +223 109 |
+| 2026-12-08 | 2026-12-07 09:49 | 86 | 215,0 | -7 517 | +215 592 |
 
 Kein Signal (kein Lauf rechtzeitig gestartet oder Data Guard, Grund im Actions-Log): 2026-10-11, 2026-10-12
 
-Warten auf ID-AEP: 2026-12-08, 2026-12-09
+Warten auf ID-AEP: 2026-12-09
 
 <!-- LIVE:END -->
 
