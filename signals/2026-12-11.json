@@ -1,0 +1,34 @@
+{
+ "delivery_day": "2026-12-11",
+ "started_at": "2026-12-10T10:17:22.903705+00:00",
+ "as_of": "2026-12-10T10:00:00+00:00",
+ "gate_closure": "2026-12-10T11:00:00+00:00",
+ "threshold_eur_mwh": 5.0,
+ "train_days": 424,
+ "features": 38,
+ "quarter_hours": 96,
+ "long": 4,
+ "short": 53,
+ "size_mw": 10.0,
+ "weather_age_h": {
+  "icon_eu": 4.051388888888889,
+  "ecmwf_ifs": 3.450833333333333
+ },
+ "weather_gaps": [],
+ "spread_last_known_day": "2026-12-08",
+ "hf_revisions": [
+  "27c011bd38ee030b4e8f259c20ecd6f2cde8ea50"
+ ],
+ "model": {
+  "file": "models/2026-12.pkl.gz",
+  "loaded": true,
+  "trained_at": "2026-11-30T09:49:10.485989+00:00",
+  "trained_for_day": "2026-12-01",
+  "hf_revisions": [
+   "0bb9e23ba5b923e696fe73a0fbf868ddafe264dd"
+  ],
+  "refit_reason": null
+ },
+ "generated_at": "2026-12-10T10:17:27.484517+00:00",
+ "late": false
+}
