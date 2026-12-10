@@ -189,8 +189,8 @@ def markdown(bt: dict, ex: dict | None, image: str = "reports/pnl.png", rob: dic
           "Gleicher Walk-forward, gleiche Kosten. Vor dem ersten Backtest auf echten Daten stand nur die erste "
           "Version fest (erste Zeile). Danach wurde das Hauptmodell dreimal geändert: Lastprognose entfernt "
           "(Zeitstempel nicht belegbar), Mittel aus fünf Startwerten (ein Einzel-Fit hing stark am Startwert), "
-          "Handelsschwelle nie unter den Round-trip-Kosten. Keine der Änderungen hat den PnL im Test gesenkt. Alle "
-          "anderen Varianten kamen danach, und alle stehen hier, auch die schlechten. Die beste Zeile zur Strategie "
+          "Handelsschwelle nie unter den Round-trip-Kosten. " + (_changes_note(rob) + " " if _changes_note(rob) else "")
+          + "Alle anderen Varianten kamen danach, und alle stehen hier, auch die schlechten. Die beste Zeile zur Strategie "
           "zu erklären wäre Anpassung an den Testzeitraum: Die Tabelle zeigt, wie unsicher die Hauptzahl ist.", "",
           robustness.markdown(rob)]
     L += ["### Was ein Prognosefehler kostet (ex post)", "", explain.markdown(ex) if ex else "_fehlt_"]
@@ -211,6 +211,23 @@ def markdown(bt: dict, ex: dict | None, image: str = "reports/pnl.png", rob: dic
 
 def _rob(rob: dict | None) -> dict:
     return {r["key"]: r for r in (rob or {}).get("variants", [])}
+
+
+def _changes_note(rob: dict | None) -> str:
+    """What the changes after the first backtest did to the test PnL, from the numbers. The first
+    version is a single fit, so it is set against the single fits of the main model."""
+    rv = _rob(rob)
+    fv, mn = rv.get("first_version"), rv.get("main")
+    if not fv or not mn:
+        return ""
+    s = (f"Im Test liegt die Erstversion bei {_fmt(fv['net_eur'], 0, True)} €, das Hauptmodell bei "
+         f"{_fmt(mn['net_eur'], 0, True)} €.")
+    singles = [r["net_eur"] for k, r in rv.items() if k.startswith("single_")]
+    if singles:
+        s += (f" Einzelne Modelle des Hauptmodells liegen je nach Startwert zwischen {_fmt(min(singles), 0, True)} "
+              f"und {_fmt(max(singles), 0, True)} €; ob die Änderungen den PnL erhöht oder gesenkt haben, ist bei "
+              "dieser Streuung nicht zu messen.")
+    return s
 
 
 def readme_markdown(bt: dict, ex: dict | None, rob: dict | None, image: str = "reports/pnl.png") -> str:

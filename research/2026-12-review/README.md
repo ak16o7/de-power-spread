@@ -39,11 +39,17 @@ nichts.
 Gleicher Walk-forward, gleiche Features, Kosten und Schwellenregel wie im Backtest. Testzeitraum
 01.01.–29.11.2026 (333 Tage), Wetterdaten auf der Revision des veröffentlichten Backtests
 (`f0120d10`), Preise und ID-AEP am 06.12.2026 neu geladen. Damit kommt das Hauptmodell auf
-+149 279 € statt +144 647 € im Backtest vom 01.12.; der Unterschied liegt am Datenstand. Alle Varianten laufen auf genau
-diesen Daten und werden Tag für Tag gegen das Hauptmodell verglichen, t nach Newey-West wie im
-Report.
++149 279 € statt +144 647 € im Backtest vom 01.12. Der Unterschied liegt nicht am Datenstand,
+sondern an der pandas-Version: Gerechnet wurde hier mit pandas 3.0.2, der Backtest auf GitHub
+lief mit 3.1. Mit denselben Paketversionen wie dort ergibt dieselbe Rechnung +144 470 €; die
+Features unterscheiden sich zwischen den Versionen nur in der fünften Nachkommastelle. Alle
+Varianten laufen in derselben Umgebung auf denselben Daten und werden Tag für Tag gegen das
+Hauptmodell verglichen, t nach Newey-West wie im Report. Die Vergleiche gelten deshalb, das
+absolute Niveau weicht vom veröffentlichten Backtest ab.
 
 Zum Einordnen: Dasselbe Hauptmodell mit anderen Startwerten landet 14k bzw. 23k niedriger.
+Bis 04.12. verlängert, verschiebt allein der Wechsel von pandas 3.1.2 auf 3.0.2 das Ergebnis
+von +158,8k auf +207,9k; 9 % der Viertelstunden landen dabei auf der anderen Seite.
 Unterschiede in dieser Größe sind Schätzrauschen. Außerdem sind es 17 Varianten auf demselben
 Zeitraum. Dass die beste davon zufällig ein t um 1,3 gegen das Hauptmodell erreicht, ist zu
 erwarten.
@@ -134,7 +140,11 @@ zu werden.
 
 ## Reproduktion
 
+Die Zahlen oben entstanden mit pandas 3.0.2. Mit den festgelegten Versionen aus
+`requirements.txt` liegt das Niveau anders; die Vergleiche wurden nicht neu gerechnet.
+
 ```bash
+pip install -r requirements.txt
 export DPS_HF_REVISION=f0120d104201867db5183023dea73470348f32c8
 python -m dps fetch --full
 PYTHONPATH=. python research/2026-12-review/variants.py              # alle Varianten, etwa 75 Minuten

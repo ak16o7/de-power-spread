@@ -284,7 +284,9 @@ def live_markdown(ledger: pd.DataFrame, pending: list[str], missing: list[str] =
     per = f" ({f(d.sum() / mwh, 2, True)} €/MWh)" if mwh else ""
     lines = [f"{len(counted)} Tage abgerechnet ({counted['day'].min()} bis {counted['day'].max()}): "
              f"netto {f(d.sum(), 0, True)} € auf {f(mwh)} MWh{per}. Tage im Plus: {int((d > 0).sum())} von {len(d)}. "
-             f"t (HAC): {f(metrics.hac_t(d.to_numpy()), 2)}. Max. Drawdown: {f(metrics.max_drawdown(d))} €.", "",
+             f"t (HAC): {f(metrics.hac_t(d.to_numpy()), 2)}. Max. Drawdown: {f(metrics.max_drawdown(d))} €."
+             + (f" Ohne den besten Tag ({d.idxmax()}, {f(d.max(), 0, True)} €): {f(d.sum() - d.max(), 0, True)} €."
+                if len(d) > 1 else ""), "",
              "| Liefertag | Signal fertig (UTC) | Viertelstunden | MWh | Netto € | kumuliert € |",
              "|---|---|---:|---:|---:|---:|"]
     for _, r in counted.tail(14).iterrows():

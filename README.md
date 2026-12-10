@@ -195,9 +195,10 @@ Alle 27 Varianten, Kostensensitivität, Long/Short, Monatswerte, Ex-post-Regress
    trotzdem, wie im Backtest.
 
 Punkte 1–4 sind bei der Prüfung der Testergebnisse aufgefallen, Punkte 5 und 6 im Live-Betrieb; begründet
-ist alles unabhängig von der Höhe des PnL. Alle drei Modelländerungen haben den Test-PnL erhöht oder unverändert gelassen.
-Die Erstversion ist deshalb im Ergebnis und in der Robustheitstabelle ausgewiesen, die alte
-Schwellenregel als eigene Variante. Weitere Änderungen am Modell sind nicht vorgesehen; ab hier
+ist alles unabhängig von der Höhe des PnL. Ob die drei Modelländerungen den Test-PnL erhöht oder
+gesenkt haben, lässt sich nicht sagen: Einzelne Modelle streuen je nach Startwert um ein
+Vielfaches der Unterschiede (Robustheitstabelle). Die Erstversion ist im Ergebnis und in der
+Robustheitstabelle ausgewiesen, die alte Schwellenregel als eigene Variante. Weitere Änderungen am Modell sind nicht vorgesehen; ab hier
 entscheidet der Live-Track-Record.
 
 Zum Jahresende wurden die offensichtlichen Schwachstellen als Varianten gerechnet: getrennte
@@ -291,6 +292,12 @@ python -m dps run                 # Ex-post-Regression, Backtest, Report, README
 python -m dps run --robustness    # zusätzlich alle Varianten und die Datenprüfung (ca. 1 h)
 ```
 
+- **Paketversionen:** In `requirements.txt` ist jedes Paket auf eine Version festgelegt. Das
+  Ergebnis hängt daran: Mit pandas 3.0.2 statt 3.1.2 liegt derselbe Backtest auf denselben
+  Daten bei +208k statt +159k, weil Rundungsunterschiede in der fünften Nachkommastelle 9 % der
+  Viertelstunden auf die andere Seite bringen. Bis Dezember 2026 war nur scikit-learn
+  festgelegt; GitHub hat seit Oktober pandas 3.1.0, 3.1.1 und 3.1.2 installiert. Ein Update ist
+  eine eigene Änderung mit neuem Backtest daneben.
 - **Betrieb:** Workflows in `.github/workflows`, von außen per `workflow_dispatch`-API
   gestartet: `Live` (Signal 11:15, Reserve 11:30, Abrechnung 18:30; Live-Block im README
   täglich neu), `Backtest` (sonntags 07:00 alles neu, Ergebnisblock im README); dazu `CI`. Optionale Secrets `ENTSOE_API_KEY`, `NTP_CLIENT_ID` und
