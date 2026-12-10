@@ -88,11 +88,14 @@ def weather(model: str, start: date, end: date, archive_only: bool = False) -> p
 
     lead_h = hours between model run and valid time (previous runs: 24 * lead_days).
     archive_only: complete runs are reduced to what the previous-runs archive has.
+    From config.RUNS_ONLY_FROM on only complete runs are used (see there).
     """
     a, b = start - timedelta(days=3), end + timedelta(days=3)
     prev = _read(_month_patterns(f"weather/previous_runs/{model}", a, b, yearly_dir=True))
     runs = _read(_month_patterns(f"weather/runs/{model}", a - timedelta(days=3), b, yearly_dir=False))
     parts = []
+    if not prev.empty:
+        prev = prev[pd.to_datetime(prev["valid"], utc=True) < pd.Timestamp(config.RUNS_ONLY_FROM)]
     if not prev.empty:
         prev = prev.assign(lead_h=prev["lead_days"].astype("int64") * 24)
         parts.append(prev.drop(columns=[c for c in ("lead_days", "fetched_at") if c in prev]))

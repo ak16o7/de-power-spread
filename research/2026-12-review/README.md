@@ -140,8 +140,9 @@ zu werden.
 
 ## Reproduktion
 
-Die Zahlen oben entstanden mit pandas 3.0.2. Mit den festgelegten Versionen aus
-`requirements.txt` liegt das Niveau anders; die Vergleiche wurden nicht neu gerechnet.
+Die Zahlen oben entstanden mit pandas 3.0.2 und bevor ab 30.09.2026 nur noch mitgeschnittene
+Wetterläufe zählten (README, Änderung 7). Mit dem heutigen Code und den festgelegten Versionen
+aus `requirements.txt` liegt das Niveau anders; die Vergleiche wurden nicht neu gerechnet.
 
 ```bash
 pip install -r requirements.txt

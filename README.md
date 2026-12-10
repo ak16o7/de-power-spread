@@ -193,8 +193,20 @@ Alle 27 Varianten, Kostensensitivität, Long/Short, Monatswerte, Ex-post-Regress
    21 UTC am Vorabend. Seitdem vermerkt jedes Signal, wenn ein Lauf fehlt, der um 11:00 sicher
    draußen ist (ICON-EU 03 UTC, ECMWF 00 UTC); der Live-Block listet diese Tage. Gehandelt wird
    trotzdem, wie im Backtest.
+7. **Ab 30.09.2026 nur noch mitgeschnittene Wetterläufe** (ab Dezember 2026). Das Archiv mit
+   älteren Vorhersagen kommt für einen Monat erst nach dessen Ende ins Dataset. Mit seinem
+   pauschalen Zeitstempel hat es im Backtest für manche Stunden die mitgeschnittenen Läufe
+   verdrängt, obwohl live es nie hatte. Für November verschob das die Bewölkung um bis zu 13
+   Prozentpunkte und die Temperatur um bis zu 1,2 °C; das Dezember-Modell wählte live Schwelle 5,
+   im Backtest 20. Seit dem 30.09. wird jeder Lauf mitgeschnitten, Lücken werden mit ihrer
+   Ankunftszeit nachgeladen; das Archiv zählt nur noch davor. Das ändert Backtest-Zahlen ab
+   Oktober, nicht das Modell, und zwar kräftig, weil die Dezember-Schwelle kippt: Mit Datenstand
+   10.12. wählt der Backtest für Dezember 30 statt 15 €/MWh und handelt den 07.12. nicht mehr
+   (vorher +142k an diesem Tag). Netto bis 08.12. sinkt dadurch von +305k auf +148k, mit auf
+   ±200 €/MWh gekappten Spreads von +172k auf +151k. Live hatte das Dezember-Modell schon am
+   30.11. trainiert, mit Schwelle 5; das bleibt so. Ab Januar trainiert live mit derselben Regel.
 
-Punkte 1–4 sind bei der Prüfung der Testergebnisse aufgefallen, Punkte 5 und 6 im Live-Betrieb; begründet
+Punkte 1–4 sind bei der Prüfung der Testergebnisse aufgefallen, Punkte 5 bis 7 im Live-Betrieb; begründet
 ist alles unabhängig von der Höhe des PnL. Ob die drei Modelländerungen den Test-PnL erhöht oder
 gesenkt haben, lässt sich nicht sagen: Einzelne Modelle streuen je nach Startwert um ein
 Vielfaches der Unterschiede (Robustheitstabelle). Die Erstversion ist im Ergebnis und in der

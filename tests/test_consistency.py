@@ -1,7 +1,23 @@
-"""Published text must follow the numbers."""
+"""Backtest and live must see the same weather; published text must follow the numbers."""
+from datetime import date
+
 import pandas as pd
 
-from dps import live, report
+from dps import config, hf, live, report
+
+
+def test_previous_runs_archive_not_used_from_runs_only_from(monkeypatch):
+    cut = pd.Timestamp(config.RUNS_ONLY_FROM)
+    valid = [cut - pd.Timedelta(hours=1), cut + pd.Timedelta(hours=1)]
+    prev = pd.DataFrame({"point": "BB", "valid": valid, "available_at": [v - pd.Timedelta(hours=19.5) for v in valid],
+                         "lead_days": 1, "x": [1.0, 2.0]})
+    runs = pd.DataFrame({"point": "BB", "valid": valid, "available_at": [v - pd.Timedelta(hours=30) for v in valid],
+                         "run": [v - pd.Timedelta(hours=33) for v in valid], "x": [3.0, 4.0], "source": "live"})
+    monkeypatch.setattr(hf, "_read", lambda patterns: prev.copy() if "previous_runs" in patterns[0] else runs.copy())
+    w = hf.weather("icon_eu", date(2026, 9, 28), date(2026, 10, 2))
+    before, after = w[w["valid"] < cut], w[w["valid"] >= cut]
+    assert sorted(before["x"]) == [1.0, 3.0]          # before: archive and recorded run
+    assert list(after["x"]) == [4.0]                  # after: only the recorded run
 
 
 def test_live_block_shows_the_result_without_the_best_day():

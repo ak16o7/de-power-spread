@@ -83,6 +83,12 @@ ARCHIVE_DELAY_H = {"icon_eu": 4.5, "ecmwf_ifs": 8.5}
 # out at the decision time (11:00: ICON-EU 03 UTC, ECMWF 00 UTC). Live notes it when the
 # dataset has no such run; that is a note on the signal, not a reason to skip the day.
 WEATHER_CYCLE_H = {"icon_eu": 3, "ecmwf_ifs": 6}
+# From this valid time on every model run is recorded live; runs the recorder missed are
+# backfilled with the time they arrived. The previous-runs archive is not used from here on:
+# its file for a month only appears after the month has ended, and with its flat timestamp it
+# pushes the recorded runs aside in the backtest although live never had it. In December 2026
+# that alone made the December model pick threshold 5 live and 20 in the backtest.
+RUNS_ONLY_FROM = "2026-09-30T00:00:00+00:00"
 DE_CENTER = (51.2, 10.4)
 POINTS = {  # name: (lat, lon, kind) -- same 16 points as de-power-forecast
     "SH": (54.3, 9.7, "onshore"), "NI_W": (52.9, 7.8, "onshore"), "NI_O": (52.6, 10.2, "onshore"),
