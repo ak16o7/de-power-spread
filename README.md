@@ -1,20 +1,19 @@
 # DE Power Spread
 
-Systematische Day-Ahead/Intraday-Spread-Strategie für DE-LU auf Viertelstundenbasis.
-Positioniert wird je Viertelstunde in der Day-Ahead-Auktion (Entscheidung 11:00 D-1, vor
-Gate Closure 12:00), glattgestellt im kontinuierlichen Intraday-Handel, bewertet zum ID-AEP.
-Das Signal kommt ausschließlich aus frei verfügbaren Daten, im Kern aus NWP-Prognosen
-(ICON-EU, ECMWF IFS). Evaluiert walk-forward gegen naive Baselines mit vorab festgelegtem
-Erfolgskriterium, seit Oktober 2026 zusätzlich als Live-Track-Record mit öffentlichem
-Zeitstempel.
+Systematic day-ahead/intraday spread strategy for DE-LU at quarter-hour resolution. Positions
+are taken per quarter hour in the day-ahead auction (decision at 11:00 D-1, before gate closure
+at 12:00), closed out in continuous intraday trading and valued at the ID-AEP. The signal comes
+only from freely available data, at its core NWP forecasts (ICON-EU, ECMWF IFS). Evaluated
+walk-forward against naive baselines with a success criterion fixed in advance, and since
+October 2026 also as a live track record with public timestamps.
 
-**Hypothese.** Der DA-Preis bildet die Erwartung zum Auktionszeitpunkt ab; der Spread
-ID − DA wird vor allem von Prognosefehlern bei Wind und PV getrieben (Ex-post-Regression
-unten). Geprüft wird, ob die um 11:00 verfügbaren Prognosen (Wetterlage, Revisionen,
-Dissens zwischen ICON und ECMWF) systematische Information über das Vorzeichen des Spreads
-enthalten, die nach Kosten verwertbar ist.
+**Hypothesis.** The DA price reflects the expectation at auction time; the ID − DA spread is
+driven mainly by forecast errors for wind and PV (ex-post regression below). The question is
+whether the forecasts available at 11:00 (weather situation, revisions, disagreement between
+ICON and ECMWF) carry systematic information about the sign of the spread that is usable after
+costs.
 
-## Ergebnis
+## Results
 
 <!-- RESULTS:START -->
 Out-of-sample 2026-01-01 bis 2026-12-04 (338 Liefertage), Walk-forward mit monatlichem Refit, 10 MW je gehandelter Viertelstunde, Kosten 0,25 €/MWh je Leg plus 1,0 €/MWh Slippage gegen ID-AEP. Stand 2026-12-06.
@@ -70,186 +69,177 @@ Alle 27 Varianten, Kostensensitivität, Long/Short, Monatswerte, Ex-post-Regress
 
 ## Setup
 
-### Trade und PnL
+### Trade and PnL
 
-- **Entry:** preisunabhängiges Gebot in der SDAC-Auktion, 10 MW je Viertelstunde, long (Kauf)
-  oder short (Verkauf). MTU 15 Minuten seit dem 1. Oktober 2025; ab dann beginnt die Historie.
-- **Exit:** Close-out im Continuous Intraday vor Lieferung, bewertet zum ID-AEP. Der ID-AEP ist
-  der mengengewichtete Preis der letzten Geschäfte des Viertelstundenprodukts bis 500 MW,
-  bei zu wenig Umsatz mit dem Stundenprodukt aufgefüllt, also der Index der reBAP-Kopplung
-  (inhaltlich ID500).
-- **PnL je Viertelstunde:** Position × (ID-AEP − DA) × 2,5 MWh, abzüglich 0,25 €/MWh je Leg
-  und 1 €/MWh Slippage gegen den Index. Fehlt der ID-AEP (unter 500 MW Umsatz), werden
-  10 €/MWh Verlust gebucht statt die Position zu verwerfen.
-- **Kein Imbalance-Exposure:** Der Bilanzkreis ist vor Lieferung immer ausgeglichen; es gibt
-  keine Spekulation auf den reBAP.
-- **Kritische Annahme:** Ausführung zum Index plus Slippage. Der ID-AEP ist nicht handelbar;
-  echte Fills hängen von Timing, Orderbuchtiefe und Geld-Brief-Spanne ab. Die
-  Break-even-Slippage im Ergebnis zeigt, wie viel Ausführungsverlust gegen den Index der Edge
-  verträgt. Intraday-Tickdaten (EPEX) würden die Annahme ersetzen; frei verfügbar ist nur der
-  Index.
+- **Entry:** price-independent bid in the SDAC auction, 10 MW per quarter hour, long (buy) or
+  short (sell). 15-minute MTU since 1 October 2025; that is where the history starts.
+- **Exit:** close-out in continuous intraday before delivery, valued at the ID-AEP. The ID-AEP
+  is the volume-weighted price of the last trades in the quarter-hour product up to 500 MW,
+  topped up with the hourly product when volume is too thin, i.e. the index used for the reBAP
+  coupling (in substance ID500).
+- **PnL per quarter hour:** position × (ID-AEP − DA) × 2.5 MWh, minus 0.25 €/MWh per leg and
+  1 €/MWh slippage against the index. If the ID-AEP is missing (below 500 MW volume), a loss of
+  10 €/MWh is booked instead of dropping the position.
+- **No imbalance exposure:** the balancing group is always balanced before delivery; there is
+  no speculation on the reBAP.
+- **Critical assumption:** execution at the index plus slippage. The ID-AEP is not tradable;
+  real fills depend on timing, order book depth and the bid-ask spread. The break-even slippage
+  in the results shows how much execution loss against the index the edge can take. Intraday
+  tick data (EPEX) would replace the assumption; only the index is freely available.
 
-### Informationsstand um 11:00 D-1
+### Information at 11:00 D-1
 
-| Daten | Quelle | verwendet ab |
+| Data | Source | Used from |
 |---|---|---|
-| DA-Preise DE-LU je Viertelstunde | ENTSO-E A44, ohne Key SMARD über Energy-Charts | 13:30 am Tag vor Lieferung; als Feature die Kurve von D-1 |
-| ID-AEP je Viertelstunde | netztransparenz.de (WebAPI oder CSV-Download) | 00:00 an D+2 (konservativ, beobachtet: D+1); jüngstes Label zur Entscheidung ist D-3 |
-| NWP ICON-EU und ECMWF IFS an 16 Punkten (Wind in Nabenhöhe, GHI, Temperatur, Bewölkung) | [de-power-forecast-data](https://huggingface.co/datasets/akderekaan/de-power-forecast-data) (Open-Meteo) | laut `available_at`, nur Vorlauf ≥ 24 h; Previous-Runs-Archiv bis 30.09.2026, vollständige Läufe ab 10.06.2026 |
-| Installierte Leistung Wind und PV | Energy-Charts | Monat M−2 |
-| Ist-Erzeugung (A75), ÜNB-DA-Prognose Wind/PV (A69, 18:00 D-1) | ENTSO-E über das Dataset | nur ex post, nie als Feature |
-| Last und DA-Lastprognose (A65) | ENTSO-E, ohne Key Energy-Charts | nur ex post; kein Feature, weil Veröffentlichungs- und Revisionszeitpunkt nicht belegbar sind |
+| DA prices DE-LU per quarter hour | ENTSO-E A44, without a key SMARD via Energy-Charts | 13:30 on the day before delivery; as a feature, the D-1 curve |
+| ID-AEP per quarter hour | netztransparenz.de (WebAPI or CSV download) | 00:00 on D+2 (conservative, observed: D+1); the latest label at decision time is D-3 |
+| NWP ICON-EU and ECMWF IFS at 16 points (hub-height wind, GHI, temperature, cloud cover) | [de-power-forecast-data](https://huggingface.co/datasets/akderekaan/de-power-forecast-data) (Open-Meteo) | per `available_at`, lead ≥ 24 h only; previous-runs archive up to 30 Sep 2026, complete runs from 10 Jun 2026 |
+| Installed wind and PV capacity | Energy-Charts | month M−2 |
+| Actual generation (A75), TSO DA forecast wind/PV (A69, 18:00 D-1) | ENTSO-E via the dataset | ex post only, never as a feature |
+| Load and DA load forecast (A65) | ENTSO-E, without a key Energy-Charts | ex post only; not a feature, because publication and revision times can't be verified |
 
 ### Features
 
-- **NWP je Modell:** Kapazitätsfaktor-Proxy onshore und offshore (generische Leistungskurve),
-  GHI, Clear-Sky-Index, Temperatur, Bewölkung; Revision gegenüber dem Stand 24 h zuvor;
-  Dissens ECMWF − ICON.
-- **Leistungs-Proxy:** Wind- und PV-MW aus Kapazitätsfaktor bzw. GHI und installierter Leistung.
-- **DA-Kurve D-1:** Preis der Viertelstunde, Tagesmittel, Standardabweichung, Shape.
-- **Spread-Historie** (nur veröffentlichte Tage): Slot-Mittel über 14 und 28 Tage, letzter
-  bekannter Slot, 7-Tage-Mittel und -Betragsmittel.
-- **Kalender:** Viertelstunde, Wochentag, Wochenende oder bundesweiter Feiertag, Sonnenstand.
+- **NWP per model:** capacity factor proxy onshore and offshore (generic power curve), GHI,
+  clear-sky index, temperature, cloud cover; revision against the state 24 h earlier;
+  disagreement ECMWF − ICON.
+- **Power proxy:** wind and PV MW from capacity factor or GHI and installed capacity.
+- **DA curve D-1:** price of the quarter hour, daily mean, standard deviation, shape.
+- **Spread history** (published days only): slot mean over 14 and 28 days, last known slot,
+  7-day mean and mean absolute value.
+- **Calendar:** quarter hour, weekday, weekend or nationwide holiday, sun position.
 
-### Modell und Entscheidungsregel
+### Model and decision rule
 
-- **Modell:** HistGradientBoostingRegressor auf den Spread, Trainingsziel auf das
-  1./99. Perzentil winsorisiert, feste Hyperparameter. Die Prognose ist das Mittel aus fünf
-  Seeds. Der Seed steuert nur den Early-Stopping-Holdout, Einzel-Fits streuen aber stark
-  (Robustheit).
-- **Signal:** Position = Vorzeichen der Prognose, wenn |Prognose| die Schwelle übersteigt. Die
-  Schwelle kommt aus {2, 5, 10, 15, 20, 30} €/MWh, liegt also nie unter den Round-trip-Kosten
-  von 1,5 €/MWh, und wird monatlich auf den letzten 28 gelabelten Tagen gewählt, mit einem
-  Modell, das diese Tage nicht gesehen hat.
-- **Walk-forward:** monatlicher Refit; Labels nur, soweit sie zur Entscheidung für den ersten
-  Liefertag des Monats veröffentlicht waren. Erster Testmonat mit mindestens 60 gelabelten
-  Tagen ist Januar 2026. Live genauso: Das erste Signal eines Liefermonats fittet Modell und
-  Schwelle und legt beides in `live/models/JJJJ-MM.pkl.gz` ab (mit Datenstand, Code-Commit und
-  Schwelle in der `.json` daneben); alle weiteren Signale des Monats laden genau dieses Objekt.
-- **Data Guard:** Kein Handel ohne DA-Preise von D-1, Spread-Historie und beide NWP-Modelle
-  oder wenn die jüngste Prognose älter als 30 h ist. Im Backtest und live identisch.
+- **Model:** HistGradientBoostingRegressor on the spread, training target winsorized at the
+  1st/99th percentile, fixed hyperparameters. The forecast is the mean of five seeds. The seed
+  only drives the early-stopping holdout, but single fits still scatter a lot (robustness).
+- **Signal:** position = sign of the forecast if |forecast| exceeds the threshold. The threshold
+  comes from {2, 5, 10, 15, 20, 30} €/MWh, so it is never below the round-trip cost of
+  1.5 €/MWh, and is chosen monthly on the last 28 labelled days with a model that has not seen
+  those days.
+- **Walk-forward:** monthly refit; labels only as far as they were published at the decision for
+  the month's first delivery day. The first test month with at least 60 labelled days is
+  January 2026. Live works the same way: the first signal of a delivery month fits model and
+  threshold and stores both in `live/models/YYYY-MM.pkl.gz` (with data state, code commit and
+  threshold in the `.json` next to it); every later signal of the month loads exactly that
+  object.
+- **Data guard:** no trading without D-1 DA prices, spread history and both NWP models, or if
+  the latest forecast is older than 30 h. Identical in backtest and live.
 
-## Validierung
+## Validation
 
 - **Baselines:**
 
-  | Baseline | Regel |
+  | Baseline | Rule |
   |---|---|
-  | Immer long / Immer short | jede Viertelstunde dieselbe Richtung |
-  | Vorzeichen je Viertelstunde (28 T) | Vorzeichen des mittleren Spreads im selben Slot über die letzten 28 bekannten Tage |
-  | Letztes bekanntes Vorzeichen | Vorzeichen des Spreads im selben Slot am jüngsten bekannten Tag (D-3) |
+  | Always long / always short | the same direction every quarter hour |
+  | Sign per quarter hour (28 d) | sign of the mean spread in the same slot over the last 28 known days |
+  | Last known sign | sign of the spread in the same slot on the latest known day (D-3) |
 
-- **Erfolgskriterium,** seit dem ersten Commit festgelegt: Das Modell schlägt jede Baseline im
-  Tages-PnL mit HAC-t > 2 (Newey-West, 5 Lags).
-- **Lookahead-Test:** Alle nach der Entscheidung veröffentlichten Daten werden verfälscht: DA
-  ab Liefertag, ID-AEP ab D-2, Lastprognosen späterer Tage, noch nicht nutzbare
-  Kapazitätsmonate, NWP aller Vintages und Variablen. Die Features müssen identisch bleiben.
-  Geprüft werden auch der Tag der Zeitumstellung (100 Viertelstunden) und eine frühe
-  Live-Entscheidung. Per Mutationstest ist belegt, dass der Test eingebaute Fehler findet.
-- **NWP-Zeitstempel gegen die Daten verifiziert:** Archivwerte lassen sich exakt einzelnen
-  Modellläufen zuordnen; keiner stammt aus einem Lauf mit kürzerem Vorlauf als angegeben. Die
-  gemessenen Veröffentlichungszeiten der live mitgeschnittenen Läufe liegen unter den
-  angesetzten Grenzen.
-- **Robustheit:** alle getesteten Varianten auf denselben Splits: Schwellenregeln, Sizing, Loss,
-  Regularisierung, Bagging, ein zweistufiges Modell über die ÜNB-Prognosefehler,
-  Feature-Ablationen, NWP-Vintage, Teststart, Seeds. Vollständig in
-  [reports/REPORT.md](reports/REPORT.md).
-- **Reproduzierbarkeit:** `reports/backtest.json` hält Code-Commit, Revision des Datasets und
-  Stand des Datencaches fest.
+- **Success criterion,** fixed since the first commit: the model beats every baseline in daily
+  PnL with HAC t > 2 (Newey-West, 5 lags).
+- **Lookahead test:** all data published after the decision is corrupted: DA from the delivery
+  day on, ID-AEP from D-2 on, load forecasts for later days, capacity months not yet usable,
+  NWP of all vintages and variables. The features must stay identical. The day of the clock
+  change (100 quarter hours) and an early live decision are checked too. A mutation test shows
+  that the test catches planted bugs.
+- **NWP timestamps verified against the data:** archive values can be matched exactly to
+  individual model runs; none comes from a run with a shorter lead than stated. The measured
+  publication times of the runs recorded live are below the bounds used.
+- **Robustness:** every variant tested on the same splits: threshold rules, sizing, loss,
+  regularization, bagging, a two-stage model on the TSO forecast errors, feature ablations, NWP
+  vintage, test start, seeds. All of it in [reports/REPORT.md](reports/REPORT.md).
+- **Reproducibility:** `reports/backtest.json` records the code commit, the dataset revision and
+  the state of the data cache.
 
-### Änderungen nach dem ersten Backtest
+### Changes after the first backtest
 
-1. **DA-Lastprognose als Feature entfernt.** Ihr Zeitstempel ist nicht belegbar, ihr Beitrag
-   nicht messbar.
-2. **Seed-Mittel statt Einzel-Fit.** Im Backtest vom Oktober 2026 streute ein Einzel-Fit über
-   die Seeds zwischen etwa +45k € und +176k €.
-3. **Schwelle nie unter den Kosten** (seit 9. Oktober 2026). Vorher enthielt das Grid 0 €/MWh;
-   in drei Testmonaten wurde damit jede Viertelstunde gehandelt, auch bei Prognosen von wenigen
-   Cent und damit erwarteter Marge unter den Kosten. Effekt damals: rund 8 % weniger Volumen,
-   höhere Marge je MWh, PnL praktisch unverändert.
-4. **Bugfix:** Die installierte Leistung wurde nach UTC-Monat statt nach lokalem Liefermonat
-   nachgeschlagen.
-5. **Live ein Modell je Monat** (ab Liefermonat Dezember 2026). Bis 30.11.2026 hat jedes
-   Live-Signal Modell und Schwelle neu gefittet: mit dem Trainingsfenster des Monats, aber auf
-   dem jeweils neuesten Datenstand. Datenrevisionen allein konnten sie so mitten im Monat
-   verschieben; am 03.11.2026 sprang die Schwelle bei unveränderten 394 Trainingstagen von 20
-   auf 30 €/MWh. Das widersprach der dokumentierten Regel. Backtest und Regel bleiben
-   unverändert, nur die Umsetzung folgt ihr jetzt. Ein einmaliger Vergleich auf einem fixierten
-   Datenstand (`c91a7e43`, 01.01.–22.11.2026) zeigt, dass der Takt den PnL nicht bestimmt:
-   monatlicher Refit +134,6k €, wöchentlich +99,8k €, täglich mit jeweils allen bekannten
-   Labels +134,2k € (täglich minus monatlich −1 € je Tag, t = −0,01). Die Schwelle reagiert
-   dabei empfindlich: Beim täglichen Refit wechselt sie an 144 von 326 Tagen.
-6. **Live-Signal erst nach 11:00** (ab Dezember 2026). Bis dahin lief das Signal um 10:47 mit
-   dem Datenstand von 10:47, der Backtest rechnet mit allem, was bis 11:00 veröffentlicht war.
-   Im Winter liegt dazwischen der ICON-EU-Lauf von 06 UTC: veröffentlicht gegen 10:30, im
-   Datensatz aber erst mit dem nächsten Upload des Recorders, meist zwischen 10:35 und 10:55.
-   Live hatte ihn deshalb vom 26.10. bis 29.11.2026 an 12 von 35 Tagen, der Backtest an
-   praktisch allen. Das Signalfenster öffnet jetzt um 11:10 (der Upload mit Stand 11:00 kam an den
-   geprüften Tagen zwischen 11:04 und 11:10 an), der Informationsstand bleibt 11:00; live sieht damit dasselbe
-   wie der Backtest. Modell und Backtest ändern sich nicht. Viel wert ist der Lauf laut Backtest
-   nicht (ohne ihn an diesen 35 Tagen −5,2k €, t = −0,6), es geht um die Gleichheit von Live und
-   Backtest. Ein später Start hilft nicht, wenn ein Lauf ganz fehlt: Für die Liefertage 02. und
-   03.12.2026 fehlten die ICON-Läufe von 00, 03 und 06 UTC, gerechnet wurde mit dem Lauf von
-   21 UTC am Vorabend. Seitdem vermerkt jedes Signal, wenn ein Lauf fehlt, der um 11:00 sicher
-   draußen ist (ICON-EU 03 UTC, ECMWF 00 UTC); der Live-Block listet diese Tage. Gehandelt wird
-   trotzdem, wie im Backtest.
+1. **DA load forecast removed as a feature.** Its timestamp can't be verified, and its
+   contribution can't be measured.
+2. **Seed mean instead of a single fit.** In the October 2026 backtest a single fit scattered
+   between about +45k € and +176k € across seeds.
+3. **Threshold never below costs** (since 9 October 2026). Before, the grid contained 0 €/MWh; in
+   three test months that meant trading every quarter hour, even on forecasts of a few cents and
+   so an expected margin below costs. Effect at the time: about 8 % less volume, higher margin
+   per MWh, PnL practically unchanged.
+4. **Bug fix:** installed capacity was looked up by UTC month instead of local delivery month.
+5. **One model per month live** (from delivery month December 2026). Until 30 Nov 2026 every live
+   signal refitted model and threshold: with the month's training window, but on the latest data
+   state each time. Data revisions alone could shift them mid-month; on 3 Nov 2026 the threshold
+   jumped from 20 to 30 €/MWh with the same 394 training days. That contradicted the documented
+   rule. Backtest and rule stay as they are; only the implementation now follows the rule. A
+   one-off comparison on a pinned data state (`c91a7e43`, 1 Jan – 22 Nov 2026) shows that the
+   refit cadence does not drive the PnL: monthly refit +134.6k €, weekly +99.8k €, daily with
+   all labels known at the time +134.2k € (daily minus monthly −1 € per day, t = −0.01). The
+   threshold is sensitive, though: with a daily refit it changes on 144 of 326 days.
+6. **Live signal only after 11:00** (from December 2026). Until then the signal ran at 10:47 on
+   the data as of 10:47, while the backtest uses everything published by 11:00. In winter the
+   06 UTC ICON-EU run falls in between: published around 10:30, but in the dataset only with the
+   recorder's next upload, usually between 10:35 and 10:55. Live therefore had it on 12 of 35
+   days from 26 Oct to 29 Nov 2026, the backtest on practically all of them. The signal window
+   now opens at 11:10 (on the days checked, the upload with the 11:00 state arrived between 11:04
+   and 11:10) and the information cut-off stays at 11:00, so live sees the same as the backtest.
+   Model and backtest do not change. According to the backtest the run isn't worth much (without
+   it −5.2k € on those 35 days, t = −0.6); the point is that live and backtest match. A later
+   start doesn't help if a run is missing entirely: for delivery days 2 and 3 Dec 2026 the 00,
+   03 and 06 UTC ICON runs were missing, and the signal used the 21 UTC run from the evening
+   before. Since then every signal notes when a run is missing that is certainly out by 11:00
+   (ICON-EU 03 UTC, ECMWF 00 UTC); the live block lists those days. Trading goes ahead anyway,
+   as in the backtest.
 
-Punkte 1–4 sind bei der Prüfung der Testergebnisse aufgefallen, Punkte 5 und 6 im Live-Betrieb; begründet
-ist alles unabhängig von der Höhe des PnL. Alle drei Modelländerungen haben den Test-PnL erhöht oder unverändert gelassen.
-Die Erstversion ist deshalb im Ergebnis und in der Robustheitstabelle ausgewiesen, die alte
-Schwellenregel als eigene Variante. Weitere Änderungen am Modell sind nicht vorgesehen; ab hier
-entscheidet der Live-Track-Record.
+Points 1–4 came up while checking the test results, points 5 and 6 in live operation; all of
+them are justified independently of the PnL. All three model changes raised the test PnL or left
+it unchanged. The first version is therefore reported in the results and in the robustness
+table, the old threshold rule as a separate variant. No further model changes are planned; from
+here on the live track record decides.
 
-Zum Jahresende wurden die offensichtlichen Schwachstellen als Varianten gerechnet: getrennte
-Regeln für Long und Short, Kalibrierung, stärkere Gewichtung neuer Tage, kürzere
-Trainingsfenster, tägliche Bias-Korrektur, Ziel ohne Winsorizing. Auf denselben Splits schlägt
-keine Variante das Hauptmodell über das Rauschen hinaus, mehrere sind klar schlechter. Details in
+At year end the obvious weak spots were run as variants: separate rules for long and short,
+calibration, more weight on recent days, shorter training windows, a daily bias correction, a
+target without winsorizing. On the same splits no variant beats the main model beyond noise, and
+several are clearly worse. Details in
 [research/2026-12-review](research/2026-12-review/README.md).
 
-## Grenzen
+## Limitations
 
-- **Ausführung:** Index statt Fills. Die Break-even-Slippage ist die entscheidende Zahl. Ob sie
-  erreichbar ist, lässt sich nur mit Orderbuchdaten beantworten.
-- **Stichprobe:** gut neun Monate out-of-sample, ein Saisonzyklus, fette Ränder. Ein t um 2 ist
-  wenig belastbar.
-- **Profil:** Der Edge ist long-lastig und hängt an wenigen Spike-Tagen.
-- **NWP-Vintage nicht homogen:** Ab Mitte Juni 2026 gibt es vollständige Läufe mit frischeren
-  Prognosen, seit Oktober nur noch diese. Die Variante, die das auf das Archiv-Vintage
-  zurückschneidet, liegt nahe am Hauptergebnis.
-- **Signal, kein Handelssystem:** Das Setup prüft, ob ein Edge existiert. Für den Handel
-  fehlen eine Kalibrierung der Prognose auf den erwarteten Spread (im Mittel kommt nur etwa ein
-  Viertel der prognostizierten Abweichung an), Positionsgrößen nach Erwartungswert und Risiko,
-  Limits und eine explizite Behandlung des Tail-Risikos, etwa über Quantilprognosen. Bewusst
-  nicht nachgerüstet: Jede dieser Stellschrauben auf denselben neun Monaten zu justieren, wäre
-  Fitting am Testzeitraum.
-- **Kleinere Punkte:** Die installierte Leistung ist der heutige Datenstand (Nachmeldungen sind
-  klein). Es gibt nur bundesweite Feiertage. Marktwirkung wird nicht modelliert (10 MW
-  gegenüber einem 500-MW-Index). Es gibt keinen Portfoliokontext und keine Intraday-Auktionen
-  (IDA).
+- **Execution:** index instead of fills. The break-even slippage is the number that matters.
+  Whether it is achievable can only be answered with order book data.
+- **Sample:** a good nine months out of sample, one seasonal cycle, fat tails. A t around 2 is
+  not very solid.
+- **Profile:** the edge leans long and depends on a few spike days.
+- **NWP vintage not homogeneous:** from mid-June 2026 there are complete runs with fresher
+  forecasts, since October only those. The variant that cuts this back to the archive vintage is
+  close to the main result.
+- **A signal, not a trading system:** the setup tests whether an edge exists. For trading it
+  lacks a calibration of the forecast to the expected spread (on average only about a quarter of
+  the forecast deviation materializes), position sizing by expected value and risk, limits, and
+  explicit handling of tail risk, e.g. via quantile forecasts. Deliberately not added: tuning
+  any of these knobs on the same nine months would be fitting to the test period.
+- **Smaller points:** installed capacity is today's data state (late registrations are small).
+  Only nationwide holidays are used. Market impact is not modelled (10 MW against a 500 MW
+  index). There is no portfolio context and no intraday auctions (IDA).
 
-## Live-Track-Record
+## Live track record
 
-- **Ablauf:** Täglich um 11:15 startet ein externer Scheduler (https://cron-job.org/) die GitHub Action über die API
-  (11:30 als Reserve, 18:30 für die Abrechnung). Informationsstand ist 11:00; das Signal läuft
-  erst danach, damit alles, was bis 11:00 veröffentlicht war, auch im Datensatz ist
-  (Änderung 6). Die Action erzeugt die Positionen für D+1 und
-  committet sie nach `signals/`. Push-Zeitpunkt und Lauf-Protokoll belegen, dass das Signal vor
-  Gate Closure existierte. GitHubs eigener Cron ist nur Fallback: Er startet geplante Läufe
-  nach bestem Bemühen und hat vom 9. bis 11.10.2026 im Fenster keinen einzigen gestartet.
-- **Gleiches Verfahren wie im Backtest:** gleiches Monatsmodell, gleiche Schwellenregel, gleicher
-  Verfügbarkeitsfilter, gleicher Data Guard; ein Test prüft die Gleichheit. Seit Dezember 2026
-  ist das Monatsmodell auch live ein einziges, abgelegtes Objekt (Änderung 5); davor wurde es
-  für jedes Signal neu gefittet. Ein Signal, das
-  erst nach 11:50 fertig ist, wird markiert und nicht gezählt.
-- **Abrechnung:** nach Veröffentlichung des ID-AEP mit derselben PnL-Funktion
-  (`live/ledger.csv`). Das ist der einzige Test auf Daten, die beim Festlegen des Modells
-  niemand kannte.
-- **Lücken:** Ein Liefertag ohne Signal wird unten aufgeführt und fehlt nicht stillschweigend.
-  Für den 11. und 12.10.2026 gibt es keins, weil der Workflow damals noch allein am GitHub-Cron
-  hing (was zu Fehlern geführt hat).
-- **Regelstand:** Das erste Signal (Liefertag 10.10.2026) entstand noch mit Schwelle 0 und
-  handelt alle 96 Viertelstunden; es zählt nach der Regel, die bei seiner Erzeugung galt. Ab
-  dem nächsten Signal gilt die Kostenuntergrenze.
+- **Process:** every day at 11:15 an external scheduler (https://cron-job.org/) starts the GitHub
+  Action via the API (11:30 as a backup, 18:30 for settlement). The information cut-off is
+  11:00; the signal only runs afterwards so that everything published by 11:00 is in the dataset
+  (change 6). The action creates the positions for D+1 and commits them to `signals/`. Push time
+  and run log show that the signal existed before gate closure. GitHub's own cron is only a
+  fallback: it starts scheduled runs on a best-effort basis and did not start a single one inside
+  the window from 9 to 11 Oct 2026.
+- **Same procedure as the backtest:** same monthly model, same threshold rule, same availability
+  filter, same data guard; a test checks they match. Since December 2026 the monthly model is a
+  single stored object live as well (change 5); before, it was refitted for every signal. A
+  signal finished after 11:50 is flagged and not counted.
+- **Settlement:** after the ID-AEP is published, with the same PnL function
+  (`live/ledger.csv`). This is the only test on data nobody knew when the model was fixed.
+- **Gaps:** a delivery day without a signal is listed below and doesn't silently go missing.
+  There is none for 11 and 12 Oct 2026, because the workflow still depended on GitHub's cron
+  alone at the time (which caused failures).
+- **Rule state:** the first signal (delivery day 10 Oct 2026) was still made with threshold 0 and
+  trades all 96 quarter hours; it counts under the rule that applied when it was created. From
+  the next signal on, the cost floor applies.
 
 <!-- LIVE:START -->
 59 Tage abgerechnet (2026-10-10 bis 2026-12-09): netto +207 332 € auf 6 360 MWh (+32,60 €/MWh). Tage im Plus: 20 von 59. t (HAC): 1,07. Max. Drawdown: -15 778 €.
@@ -277,27 +267,29 @@ Warten auf ID-AEP: 2026-12-10, 2026-12-11
 
 <!-- LIVE:END -->
 
-## Reproduktion
+## Reproduction
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 
-python -m pytest                  # Tests inkl. Lookahead-Test
-python -m dps demo                # komplette Pipeline auf synthetischen Daten
+python -m pytest                  # tests incl. the lookahead test
+python -m dps demo                # full pipeline on synthetic data
 
-python -m dps fetch --full        # Daten seit 2025-10-01 (ohne API-Keys über freie Quellen)
-python -m dps run                 # Ex-post-Regression, Backtest, Report, README
-python -m dps run --robustness    # zusätzlich alle Varianten und die Datenprüfung (ca. 1 h)
+python -m dps fetch --full        # data since 2025-10-01 (without API keys via free sources)
+python -m dps run                 # ex-post regression, backtest, report, README
+python -m dps run --robustness    # plus all variants and the data check (about 1 h)
 ```
 
-- **Betrieb:** Workflows in `.github/workflows`, von außen per `workflow_dispatch`-API
-  gestartet: `Live` (Signal 11:15, Reserve 11:30, Abrechnung 18:30; Live-Block im README
-  täglich neu), `Backtest` (sonntags 07:00 alles neu, Ergebnisblock im README); dazu `CI`. Optionale Secrets `ENTSOE_API_KEY`, `NTP_CLIENT_ID` und
-  `NTP_CLIENT_SECRET` für die offiziellen APIs.
-- **Code:** alle Annahmen in `dps/config.py`; die Monatsmodelle des Live-Betriebs in `live/models/`; Features streng nach Verfügbarkeit in
-  `features.py`; PnL-Funktion für Backtest und Live in `trading.py`; dazu `model.py`,
-  `backtest.py`, `robustness.py`, `checks.py`, `live.py` und `report.py`.
+- **Operations:** workflows in `.github/workflows`, started from outside via the
+  `workflow_dispatch` API: `Live` (signal 11:15, backup 11:30, settlement 18:30; live block in the
+  README refreshed daily), `Backtest` (Sundays 07:00 everything from scratch, results block in
+  the README); plus `CI`. Optional secrets `ENTSOE_API_KEY`, `NTP_CLIENT_ID` and
+  `NTP_CLIENT_SECRET` for the official APIs.
+- **Code:** all assumptions in `dps/config.py`; the live monthly models in `live/models/`;
+  features strictly by availability in `features.py`; the PnL function for backtest and live in
+  `trading.py`; plus `model.py`, `backtest.py`, `robustness.py`, `checks.py`, `live.py` and
+  `report.py`.
 
-Code: MIT. Daten: ENTSO-E Transparency Platform, netztransparenz.de, Open-Meteo/DWD/ECMWF,
-Energy-Charts; es gelten deren Nutzungsbedingungen. Keine Anlageberatung.
+Code: MIT. Data: ENTSO-E Transparency Platform, netztransparenz.de, Open-Meteo/DWD/ECMWF,
+Energy-Charts; their terms of use apply. Not investment advice.
