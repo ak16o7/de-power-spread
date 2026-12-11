@@ -1,9 +1,11 @@
 name: Backtest
 
-# Weekly: refresh data, rerun explain, the walk-forward backtest and every robustness
-# variant, commit reports and README. Started on Sundays at 07:00 local by the same external
-# scheduler as the live signal (workflow_dispatch API). No GitHub cron: unlike a missed
-# signal, a missed week costs nothing and is caught up the next Sunday, and a second
+# Weekly: refresh data, rerun explain, the walk-forward backtest (up to the day before the live
+# start, fixed dataset revision: same numbers every week) and every robustness variant, draw the
+# chart with the live record, check last week's live signals against the backtest code
+# (dps parity), commit reports and README. Started on Sundays at 07:00 local by the same
+# external scheduler as the live signal (workflow_dispatch API). No GitHub cron: unlike a
+# missed signal, a missed week costs nothing and is caught up the next Sunday, and a second
 # trigger would only run the same 1-2 h twice.
 on:
   workflow_dispatch:
@@ -42,6 +44,10 @@ jobs:
           NTP_CLIENT_ID: ${{ secrets.NTP_CLIENT_ID }}
           NTP_CLIENT_SECRET: ${{ secrets.NTP_CLIENT_SECRET }}
       - run: python -m dps run --robustness
+      # a mismatch fails the run, but only after the reports (with parity.json) are committed
+      - id: parity
+        run: python -m dps parity
+        continue-on-error: true
       - name: Commit
         run: |
           git config user.name "ak16o7"
@@ -50,4 +56,9 @@ jobs:
           if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
           git commit -m "backtest: $(date -u +%Y-%m-%d)"
           for i in 1 2 3 4 5; do git pull --rebase && git push && exit 0; sleep 10; done
+          exit 1
+      - name: Live and backtest differ
+        if: steps.parity.outcome == 'failure'
+        run: |
+          echo "::error::parity check failed: a live signal differs from the backtest code on the same data, or could not be recomputed (reports/parity.json, log above)"
           exit 1

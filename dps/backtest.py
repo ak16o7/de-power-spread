@@ -7,6 +7,8 @@ For every test month M:
   not train on them, then the model is refit on the whole window
 - every day of M is traded with the features known at its own decision time
 The first test month is the first one with MIN_TRAIN_DAYS labelled days before it.
+The test period ends the day before the first live signal (config.LIVE_START); from then on
+the live record is the result. The data is one fixed dataset revision.
 The live signal (dps.live) fits its model with exactly the same split (fit_for_day).
 """
 from __future__ import annotations
@@ -29,6 +31,7 @@ from .util import BERLIN, issue_time, month_starts, now
 LOG = logging.getLogger(__name__)
 HISTORY_DAYS = 35
 BEST_DAYS = 10     # robustness: PnL without the best N days
+AFTER_FILE = "baselines_after.parquet"   # the baselines from the live start on (chart)
 
 
 def dataset(start: date, end: date, as_of: pd.Timestamp | None = None, use_load_forecast: bool | None = None,
@@ -185,26 +188,43 @@ def provenance() -> dict:
             "store": data, "use_load_forecast": config.USE_LOAD_FORECAST}
 
 
-def run(start: date | None = None, end: date | None = None) -> dict:
+def baselines_after(start: date, end: date) -> pd.DataFrame:
+    """The baselines on delivery days [start, end), after the backtest. They need prices only,
+    so they continue on the newest data and the chart compares them with the live record."""
+    if end <= start:
+        return pd.DataFrame()
+    p = panel.build(start - timedelta(days=HISTORY_DAYS), end)
+    f = features.spread_history(p, start, end).join(p[["da", "id_aep"]])
+    parts = [results_frame(fn(f), f, name) for name, fn in baselines.BASELINES.items()]
+    return pd.concat(parts).rename_axis("ts").reset_index()
+
+
+def run(start: date | None = None, end: date | None = None, live_start: date | None = None) -> dict:
+    """Walk-forward up to the day before `live_start` (default config.LIVE_START), on the fixed
+    dataset revision config.BACKTEST_HF_REVISION."""
+    live_start = live_start or config.LIVE_START
     start = start or config.START
-    end = end or default_end()
+    end = min(end or default_end(), live_start)
     if end <= start:
         raise RuntimeError(f"nothing to backtest: {start}..{end}")
-    df, cols = dataset(start, end)
-    LOG.info("dataset: %d quarter hours, %d features, %d with ID-AEP", len(df), len(cols), int(df["id_aep"].notna().sum()))
-    parts, months, blocked = [], [], {}
-    for sp in splits(df, start, end):
-        model, threshold, table = train_and_select(sp.train, cols)
-        pred = model.predict(sp.test[cols])
-        side, why = guard(decide(pred, threshold), sp.test)
-        blocked.update(why)
-        parts.append(results_frame(side, sp.test, "model", pred))
-        for name, fn in baselines.BASELINES.items():
-            parts.append(results_frame(fn(sp.test), sp.test, name))
-        months.append({"month": f"{sp.month:%Y-%m}", "first_test_day": str(sp.first), "train_days": sp.train_days,
-                       "train_last_day": str(sp.train_last_day), "threshold": threshold, "validation": table,
-                       "cutoff": sp.cutoff.isoformat()})
-        LOG.info("%s: trained on %d days, threshold %.1f EUR/MWh", f"{sp.month:%Y-%m}", sp.train_days, threshold)
+    with hf.pinned(config.BACKTEST_HF_REVISION):
+        df, cols = dataset(start, end)
+        LOG.info("dataset: %d quarter hours, %d features, %d with ID-AEP", len(df), len(cols),
+                 int(df["id_aep"].notna().sum()))
+        parts, months, blocked = [], [], {}
+        for sp in splits(df, start, end):
+            model, threshold, table = train_and_select(sp.train, cols)
+            pred = model.predict(sp.test[cols])
+            side, why = guard(decide(pred, threshold), sp.test)
+            blocked.update(why)
+            parts.append(results_frame(side, sp.test, "model", pred))
+            for name, fn in baselines.BASELINES.items():
+                parts.append(results_frame(fn(sp.test), sp.test, name))
+            months.append({"month": f"{sp.month:%Y-%m}", "first_test_day": str(sp.first), "train_days": sp.train_days,
+                           "train_last_day": str(sp.train_last_day), "threshold": threshold, "validation": table,
+                           "cutoff": sp.cutoff.isoformat()})
+            LOG.info("%s: trained on %d days, threshold %.1f EUR/MWh", f"{sp.month:%Y-%m}", sp.train_days, threshold)
+        prov = provenance()
     if not parts:
         raise RuntimeError("no test month has enough training data yet "
                            f"(need {config.MIN_TRAIN_DAYS} labelled days)")
@@ -214,6 +234,7 @@ def run(start: date | None = None, end: date | None = None) -> dict:
     out = {
         "generated_at": now().isoformat(),
         "test_period": {"from": str(test_days[0]), "to": str(test_days[-1]), "days": len(test_days)},
+        "live_start": str(live_start),
         "assumptions": {"size_mw": config.SIZE_MW, "fee_eur_mwh_per_leg": config.FEE_EUR_MWH_PER_LEG,
                         "slippage_eur_mwh": config.SLIPPAGE_EUR_MWH,
                         "missing_exit_penalty_eur_mwh": config.MISSING_EXIT_PENALTY_EUR_MWH,
@@ -224,7 +245,7 @@ def run(start: date | None = None, end: date | None = None) -> dict:
         "days_not_traded_for_data": blocked,
         **scorecard(by, test_days),
         "model_monthly": {},
-        "provenance": provenance(),
+        "provenance": prov,
     }
     mg = by["model"]
     for mon, g in mg.groupby(pd.to_datetime(mg["day"].astype(str)).dt.strftime("%Y-%m")):
@@ -233,6 +254,11 @@ def run(start: date | None = None, end: date | None = None) -> dict:
     rep.mkdir(parents=True, exist_ok=True)
     res.assign(day=res["day"].astype(str)).to_parquet(rep / "backtest.parquet", index=False)
     (rep / "backtest.json").write_text(json.dumps(out, indent=1, default=str))
+    after = baselines_after(live_start, default_end()) if end == live_start else pd.DataFrame()
+    if len(after):
+        after.assign(day=after["day"].astype(str)).to_parquet(rep / AFTER_FILE, index=False)
+    else:
+        (rep / AFTER_FILE).unlink(missing_ok=True)
     for s, v in out["strategies"].items():
         LOG.info("%-16s net %10.0f EUR  %6s EUR/MWh  t %5s  maxDD %8.0f", s, v["net_eur"], v["eur_per_mwh"],
                  v["t_daily_hac"], v["max_drawdown_eur"])

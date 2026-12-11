@@ -11,6 +11,17 @@ from datetime import date
 # Day-ahead runs in quarter hours since delivery day 2025-10-01. One regime, so the
 # backtest starts there. Earlier data (hourly day-ahead) is a different market.
 START = date.fromisoformat(os.environ.get("DPS_START", "2025-10-01"))
+# The backtest ends the day before the first live signal. From that day on the result is the
+# live record (live/ledger.csv); a day that was traded live is never simulated again. The
+# backtest reads one fixed revision of the weather dataset, so every weekly rerun gives the
+# same numbers (later revisions also change past values, e.g. revised installed capacity).
+LIVE_START = date(2026, 10, 10)    # first delivery day with a live signal
+BACKTEST_HF_REVISION = (os.environ.get("DPS_BACKTEST_HF_REVISION", "").strip()
+                        or "26ab8421347f4c0e312d195ebfb7e52f2a2c1384")
+# Live must equal the backtest procedure position by position. `dps parity` recomputes the
+# signals of the last week with the backtest code on the data each signal saw. Checked from
+# the first signal after the last implementation fix (README, changes 5 and 6).
+PARITY_START = date(2026, 12, 9)
 
 # --------------------------------------------------------------------------- decision
 ISSUE_HOUR = 11            # local time on D-1; the day-ahead auction closes at 12:00
@@ -62,8 +73,8 @@ MODEL_SEEDS = (0, 1, 2, 3, 4)
 
 # --------------------------------------------------------------------------- weather
 HF_DATASET = os.environ.get("DPS_HF_DATASET", "akderekaan/de-power-forecast-data")
-# Dataset revision (commit hash). Empty: the newest one. Every backtest records the
-# revision it read, so a result can be rebuilt from exactly the same data.
+# Dataset revision (commit hash) for live. Empty: the newest one. The backtest reads
+# BACKTEST_HF_REVISION. Every signal and report records the revision it read.
 HF_REVISION = os.environ.get("DPS_HF_REVISION", "").strip() or None
 WEATHER_MODELS = ("icon_eu", "ecmwf_ifs")
 # Only forecasts made at least this long before their valid time. Two kinds of data:

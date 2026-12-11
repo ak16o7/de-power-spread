@@ -10,6 +10,7 @@ from __future__ import annotations
 import glob
 import logging
 import os
+from contextlib import contextmanager
 from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
@@ -37,7 +38,8 @@ def _root(patterns: tuple[str, ...]) -> Path:
     revision = config.HF_REVISION or _PINNED.get(config.HF_DATASET)
     root = Path(snapshot_download(config.HF_DATASET, repo_type="dataset", revision=revision,
                                   allow_patterns=list(patterns)))
-    _PINNED.setdefault(config.HF_DATASET, root.name)
+    if not config.HF_REVISION:
+        _PINNED.setdefault(config.HF_DATASET, root.name)
     _USED.add(root.name)
     return root
 
@@ -45,6 +47,23 @@ def _root(patterns: tuple[str, ...]) -> Path:
 def revisions_used() -> list[str]:
     """Dataset revisions (snapshot commit hashes) read so far; recorded in every report."""
     return sorted(_USED)
+
+
+@contextmanager
+def pinned(revision: str | None):
+    """Read `revision` inside the block (the backtest's fixed data, or the revision a live
+    signal recorded). revisions_used() inside the block lists only what the block read."""
+    global _USED
+    old_rev, old_used = config.HF_REVISION, _USED
+    config.HF_REVISION, _USED = revision, set()
+    weather.cache_clear()                 # the caches don't know the revision
+    capacity.cache_clear()
+    try:
+        yield
+    finally:
+        config.HF_REVISION, _USED = old_rev, old_used | _USED
+        weather.cache_clear()
+        capacity.cache_clear()
 
 
 def _read(patterns: tuple[str, ...]) -> pd.DataFrame:

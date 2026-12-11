@@ -4,6 +4,7 @@ import json
 from datetime import date, timedelta
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -215,3 +216,61 @@ def test_weather_gaps_note_missing_runs():
                     "ecmwf_ifs: run 01 Dec 00 UTC missing, newest none"]
     md = live.live_markdown(pd.DataFrame(columns=["day", "late", "net_eur", "mwh"]), [], [], {"2026-12-02": gaps[0]})
     assert "Weather run missing" in md and "2026-12-02" in md
+
+
+def test_backtest_ends_the_day_before_the_live_start(planted, monkeypatch):
+    """No day that was traded live is simulated again; the baselines continue past it for the chart,
+    and the live record continues the model line."""
+    from dps import config, features, panel
+    root, start, end = planted
+    live_start = end - timedelta(days=20)
+    monkeypatch.setattr(config, "LIVE_START", live_start)
+    out = backtest.run(start, end)
+    assert out["test_period"]["to"] == str(live_start - timedelta(days=1))
+    assert out["live_start"] == str(live_start)
+    res = pd.read_parquet(root / "reports" / "backtest.parquet")
+    assert res["day"].max() == str(live_start - timedelta(days=1))
+    after = pd.read_parquet(root / "reports" / backtest.AFTER_FILE)
+    assert after["day"].min() == str(live_start) and set(after["strategy"]) == set(backtest.baselines.BASELINES)
+    # the baselines after the live start come from prices alone, with the same spread history
+    p = panel.build(start - timedelta(days=backtest.HISTORY_DAYS), end)
+    full = features.build(p, live_start, live_start + timedelta(days=3))
+    alone = features.spread_history(p, live_start, live_start + timedelta(days=3))
+    for c in ("sp_slot_mean14", "sp_slot_mean28", "sp_slot_last", "sp_mean7", "sp_absmean7"):
+        assert np.allclose(full[c].to_numpy(dtype=float), alone[c].to_numpy(dtype=float), equal_nan=True)
+    # chart and README with a live record
+    led = pd.DataFrame({"day": [str(live_start + timedelta(days=i)) for i in range(10)], "late": False,
+                        "net_eur": np.linspace(-500, 900, 10), "mwh": 100.0})
+    (root / "live").mkdir(exist_ok=True)
+    led.to_csv(root / "live" / "ledger.csv", index=False)
+    (root / "README.md").write_text("x\n<!-- RESULTS:START -->\n<!-- RESULTS:END -->\n")
+    body = report.run()
+    assert "up to the day before the first live signal" in body and f"first live signal ({live_start})" in body
+    assert (root / "reports" / "pnl.png").stat().st_size > 10_000
+    (root / "live" / "ledger.csv").unlink()
+    (root / "reports" / backtest.AFTER_FILE).unlink()
+
+
+def test_parity_recomputes_live_signals(planted, monkeypatch, tmp_path):
+    """The weekly check rebuilds a live signal with the backtest functions and finds it identical;
+    a changed position is caught."""
+    from dps import config, parity
+    root, start, end = planted
+    monkeypatch.setattr(config, "SIGNALS_DIR", str(tmp_path / "signals"))
+    monkeypatch.setattr(config, "LIVE_DIR", str(tmp_path / "live"))
+    monkeypatch.setattr(config, "REPORTS_DIR", str(tmp_path / "reports"))
+    d1, d2 = end - timedelta(days=12), end - timedelta(days=11)
+    monkeypatch.setattr(config, "PARITY_START", d2)
+    for d in (d1, d2):
+        monkeypatch.setenv("DPS_NOW", (issue_time(d) + pd.Timedelta(minutes=15)).isoformat())
+        assert live.signal(d)["status"] == "written"
+    monkeypatch.setenv("DPS_NOW", f"{d2}T12:00:00+00:00")
+    res = parity.run()
+    assert res["identical"] and [r["delivery_day"] for r in res["rows"]] == [str(d2)]   # d1: before PARITY_START
+    assert res["rows"][0]["positions_differing"] == 0 and res["rows"][0]["max_forecast_diff_eur_mwh"] == 0
+    csv = tmp_path / "signals" / f"{d2}.csv"
+    sig = pd.read_csv(csv)
+    sig.loc[0, "side"] = 1 if sig.loc[0, "side"] != 1 else -1
+    sig.to_csv(csv, index=False)
+    res = parity.run()
+    assert not res["identical"] and res["rows"][0]["positions_differing"] == 1

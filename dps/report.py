@@ -37,16 +37,23 @@ def live_daily(ledger_path: Path | None = None) -> pd.Series:
     return lg.groupby(pd.to_datetime(lg["day"]))["net_eur"].sum().astype("float64")
 
 
-def chart(results: pd.DataFrame, out: Path, title_note: str = "", live: pd.Series | None = None) -> None:
-    """Backtest: model and baselines. With `live`: a dashed line at the first live day and the live
-    record from there, starting at the backtest model's level on the day before."""
+def chart(results: pd.DataFrame, out: Path, title_note: str = "", live: pd.Series | None = None,
+          live_start: str | None = None, after: pd.DataFrame | None = None) -> None:
+    """Cumulative net PnL and the model per month. The model is one line: the backtest up to the
+    day before `live_start`, the live record (`live`, actual signals) from then on; a dashed line
+    marks the switch. The baselines are simulated throughout (`after`: their days past the backtest)."""
     import matplotlib
     matplotlib.use("Agg")
+    import matplotlib.dates as mdates
     import matplotlib.pyplot as plt
-    res = results.copy()
+    res = pd.concat([results, after], ignore_index=True) if after is not None and len(after) else results.copy()
     res["day"] = pd.to_datetime(res["day"].astype(str))
-    days = pd.date_range(res["day"].min(), res["day"].max(), freq="D")
-    fig, (ax, bx) = plt.subplots(2, 1, figsize=(9, 6.4), height_ratios=[2.2, 1], facecolor=SURFACE,
+    model = res[res["strategy"] == "model"].groupby("day")["net"].sum()
+    switch = pd.Timestamp(live_start) if live_start and live is not None and len(live) else None
+    if switch is not None:
+        model = pd.concat([model[model.index < switch], live[live.index >= switch]])
+    days = pd.date_range(res["day"].min(), max(res["day"].max(), model.index.max()), freq="D")
+    fig, (ax, bx) = plt.subplots(2, 1, figsize=(9, 6.4), height_ratios=[2.2, 1], sharex=True, facecolor=SURFACE,
                                  constrained_layout=True)
     for a in (ax, bx):
         a.set_facecolor(SURFACE)
@@ -58,41 +65,52 @@ def chart(results: pd.DataFrame, out: Path, title_note: str = "", live: pd.Serie
         a.grid(axis="y", color=GRID, linewidth=0.8)
         a.set_axisbelow(True)
     for s in ORDER:
-        g = res[res["strategy"] == s]
-        if g.empty:
+        daily = model if s == "model" else res[res["strategy"] == s].groupby("day")["net"].sum()
+        if daily.empty:
             continue
-        cum = g.groupby("day")["net"].sum().reindex(days, fill_value=0).cumsum() / 1000
-        with_live = live is not None and len(live)
-        name = "Model, backtest" if s == "model" and with_live else LABEL[s]
-        ax.plot(cum.index, cum.to_numpy(), color=COLOR[s], linewidth=2.0, label=name,
+        span = days[(days >= daily.index.min()) & (days <= daily.index.max())]
+        cum = daily.reindex(span, fill_value=0.0).cumsum() / 1000
+        name = "Model: backtest, then live" if s == "model" and switch is not None else LABEL[s]
+        ax.plot(cum.index, cum.to_numpy(), color=COLOR[s], linewidth=2.2 if s == "model" else 1.6, label=name,
                 zorder=3 if s == "model" else 2)
-        if s == "model":
-            ax.annotate(f"{'Backtest' if with_live else LABEL[s]}  {_fmt(cum.iloc[-1], 1, signed=True)} k€",
-                        (cum.index[-1], cum.iloc[-1]),
+        if s != "model":
+            continue
+        if switch is None:
+            ax.annotate(f"{LABEL[s]}  {_fmt(cum.iloc[-1], 1, signed=True)} k€", (cum.index[-1], cum.iloc[-1]),
                         xytext=(6, 0), textcoords="offset points", va="center", fontsize=8.5, color=INK)
-    if live is not None and len(live):
-        start = live.index.min()
-        mg = res[res["strategy"] == "model"].groupby("day")["net"].sum()
-        base = float(mg[mg.index < start].sum()) / 1000
-        lv = live.reindex(pd.date_range(start, live.index.max(), freq="D"), fill_value=0.0)
-        lc = base + lv.cumsum() / 1000
-        ax.plot([start - pd.Timedelta(days=1), *lc.index], [base, *lc.to_numpy()], color=INK, linewidth=2.2,
-                zorder=4, label="Model, live (actual signals)")
-        ax.axvline(start, color=INK2, linewidth=0.9, linestyle="--", zorder=1)
-        ax.annotate(f"Live start {start:%-d %b %Y}", (start, 1), xycoords=("data", "axes fraction"),
-                    xytext=(4, -4), textcoords="offset points", va="top", fontsize=8, color=INK2)
+            continue
+        before = cum[cum.index < switch]
+        bt_end = float(before.iloc[-1]) if len(before) else 0.0
+        for a in (ax, bx):
+            a.axvline(switch, color=INK2, linewidth=0.9, linestyle="--", zorder=1)
+        ax.annotate(f"Backtest: model {_fmt(bt_end, 1, signed=True)} k€", (switch, 1),
+                    xycoords=("data", "axes fraction"), xytext=(-5, -2), textcoords="offset points", ha="right",
+                    va="top", fontsize=8, color=INK)
+        ax.annotate(f"Live from {switch:%-d %b %Y}: model {_fmt(float(cum.iloc[-1]) - bt_end, 1, signed=True)} k€",
+                    (switch, 1), xycoords=("data", "axes fraction"), xytext=(5, -2), textcoords="offset points",
+                    ha="left", va="top", fontsize=8, color=INK)
     ax.axhline(0, color=INK2, linewidth=0.8)
     ax.set_ylabel("Cumulative net PnL, k€", color=INK2, fontsize=9)
     ax.set_title(f"Day-ahead → ID-AEP: model vs. baselines{title_note}", loc="left", color=INK, fontsize=11)
-    leg = ax.legend(loc="best", frameon=False, fontsize=8.5)
+    leg = ax.legend(loc="upper left", bbox_to_anchor=(0, 0.93), frameon=False, fontsize=8.5)
     for t in leg.get_texts():
         t.set_color(INK)
-    m = res[res["strategy"] == "model"]
-    monthly = m.groupby(m["day"].dt.to_period("M"))["net"].sum() / 1000
-    x = range(len(monthly))
-    bx.bar(x, monthly.to_numpy(), color=[POS if v >= 0 else NEG for v in monthly], width=0.7,
-           edgecolor=SURFACE, linewidth=2)
-    bx.set_xticks(list(x), [p.strftime("%b %y") for p in monthly.index])
+    # model per month, split at the live start: each bar spans the days it sums
+    d = model.reindex(days, fill_value=0.0)
+    key = d.index.to_period("M").astype(str) + ("" if switch is None else "|" + (d.index >= switch).astype(int).astype(str))
+    for _, g in d.groupby(key.to_numpy()):
+        n = len(g)
+        v = float(g.sum()) / 1000
+        bx.bar(mdates.date2num(g.index[0]) + 0.08 * n, v, width=0.84 * n, align="edge",
+               color=POS if v >= 0 else NEG, linewidth=0)
+    months = pd.Series(days, index=days).groupby(days.to_period("M"))     # label in the middle of each month's days
+    bx.set_xticks([mdates.date2num(g.iloc[0] + (g.iloc[-1] - g.iloc[0]) / 2) for _, g in months],
+                  [m.strftime("%b %Y" if i == 0 or m.month == 1 else "%b") for i, (m, _) in enumerate(months)])
+    bx.xaxis.set_minor_locator(mdates.MonthLocator())
+    bx.set_xlim(mdates.date2num(days[0]) - 3, mdates.date2num(days[-1]) + 3)
+    for a in (ax, bx):
+        a.tick_params(axis="x", which="major", length=0)
+        a.tick_params(axis="x", which="minor", length=3, color=GRID)
     bx.axhline(0, color=INK2, linewidth=0.8)
     bx.set_ylabel("Model per month, k€", color=INK2, fontsize=9)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -139,7 +157,8 @@ def markdown(bt: dict, ex: dict | None, image: str = "reports/pnl.png", rob: dic
     from . import checks, robustness
     a = bt["assumptions"]
     tp = bt["test_period"]
-    L = [f"Test period {tp['from']} to {tp['to']} ({tp['days']} days, walk-forward, every month out of sample). "
+    L = [f"Test period {tp['from']} to {tp['to']} ({tp['days']} days, walk-forward, every month out of sample)"
+         f"{_until_live(bt)}{_revision(bt)}. "
          f"Position {a['size_mw']:.0f} MW per traded quarter hour, entry at the day-ahead price, exit valued "
          f"at the ID-AEP (benchmark, not a tradable price). "
          f"Costs: {_fmt(a['fee_eur_mwh_per_leg'], 2)} €/MWh per side, {_fmt(a['slippage_eur_mwh'], 1)} €/MWh slippage "
@@ -230,6 +249,20 @@ def markdown(bt: dict, ex: dict | None, image: str = "reports/pnl.png", rob: dic
     return "\n".join(L) + "\n"
 
 
+def _until_live(bt: dict) -> str:
+    """The test period ends the day before the first live signal: say so."""
+    ls = bt.get("live_start")
+    if not ls:
+        return ""
+    return ", up to the day before the first live signal" if pd.Timestamp(bt["test_period"]["to"]) \
+        + pd.Timedelta(days=1) == pd.Timestamp(ls) else ""
+
+
+def _revision(bt: dict) -> str:
+    revs = [r for r in ((bt.get("provenance") or {}).get("hf_revisions") or []) if not r.startswith("local:")]
+    return f", weather data fixed at dataset revision `{revs[0][:7]}`" if len(revs) == 1 else ""
+
+
 def _rob(rob: dict | None) -> dict:
     return {r["key"]: r for r in (rob or {}).get("variants", [])}
 
@@ -253,9 +286,10 @@ def readme_markdown(bt: dict, ex: dict | None, rob: dict | None, image: str = "r
     be = (bt.get("break_even_slippage_eur_mwh") or {}).get("model")
     ls = (bt.get("long_short") or {}).get("model") or {}
     wb = next((v for k, v in spikes.get("model", {}).items() if k.startswith("without_best_")), None)
-    L = [f"Out of sample {tp['from']} to {tp['to']} ({tp['days']} delivery days), walk-forward with monthly refit, "
-         f"{_fmt(a['size_mw'], 0)} MW per traded quarter hour, costs {_fmt(a['fee_eur_mwh_per_leg'], 2)} €/MWh per leg "
-         f"plus {_fmt(a['slippage_eur_mwh'], 1)} €/MWh slippage against the ID-AEP. As of {bt['generated_at'][:10]}.", "",
+    L = [f"Backtest, out of sample {tp['from']} to {tp['to']} ({tp['days']} delivery days){_until_live(bt)}: "
+         f"walk-forward with monthly refit, {_fmt(a['size_mw'], 0)} MW per traded quarter hour, costs "
+         f"{_fmt(a['fee_eur_mwh_per_leg'], 2)} €/MWh per leg plus {_fmt(a['slippage_eur_mwh'], 1)} €/MWh slippage against "
+         f"the ID-AEP{_revision(bt)}.", "",
          "| Metric | Model |", "|---|---:|",
          f"| Net PnL | {_fmt(m['net_eur'], 0, True)} € |",
          f"| Net per traded MWh | {_fmt(m['eur_per_mwh'], 2, True)} € |",
@@ -293,9 +327,10 @@ def readme_markdown(bt: dict, ex: dict | None, rob: dict | None, image: str = "r
                                     "A measurable but weak edge, statistically not separable from simple baselines "
                                     "and dependent on execution quality against the index."), "",
           f"![Cumulative net PnL, model vs. baselines]({image})", "",
-          *([f"Dashed line: first live signal ({live_start}). From there the black line is the live record "
-             "(actual signals, `live/ledger.csv`), drawn from the backtest's level on that day; all other lines "
-             "are the backtest.", ""] if live_start else []),
+          *([f"Dashed line: first live signal ({live_start}). Up to it the model line is the backtest, from it the "
+             "live record (actual signals, `live/ledger.csv`). The baselines are simulated throughout. All numbers "
+             "in this section are the backtest; the live numbers are under [Live track record](#live-track-record).",
+             ""] if live_start else []),
           f"| Strategy | Net € | €/MWh | t (HAC) | Max DD € | Net €, spread capped ±{cap} |",
           "|---|---:|---:|---:|---:|---:|"]
     for s in ORDER:
@@ -356,11 +391,15 @@ def run(readme: bool = True, title_note: str = "") -> str:
     chk_path = rep / "checks.json"
     chk = json.loads(chk_path.read_text()) if chk_path.is_file() else None
     live = live_daily()
-    chart(pd.read_parquet(rep / "backtest.parquet"), rep / "pnl.png", title_note, live=live)
+    live_start = bt.get("live_start") if len(live) else None
+    after_path = rep / "baselines_after.parquet"
+    after = pd.read_parquet(after_path) if after_path.is_file() else None
+    chart(pd.read_parquet(rep / "backtest.parquet"), rep / "pnl.png", title_note, live=live, live_start=live_start,
+          after=after)
     (rep / "REPORT.md").write_text("# Backtest report\n\nEvery number in detail. The short version is in the "
                                    "[README](../README.md).\n\n" + markdown(bt, ex, image="pnl.png", rob=rob, chk=chk))
     body = readme_markdown(bt, ex, rob, image=f"{rep.as_posix()}/pnl.png",
-                           live_start=str(live.index.min().date()) if len(live) else None)
+                           live_start=live_start)
     if readme:
         update_section(Path(config.README), "RESULTS", body)
     LOG.info("report written to %s", rep / "REPORT.md")

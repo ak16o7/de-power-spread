@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 
-from . import backtest, baselines, config, metrics, panel, trading
+from . import backtest, baselines, config, hf, metrics, panel, trading
 from .explain import ols_hac
 from .model import SpreadModel, choose_threshold, decide, guard
 from .util import now
@@ -206,28 +206,32 @@ def _row(v: Variant, res: pd.DataFrame, df: pd.DataFrame, secs: float) -> dict:
 
 
 def run(start: date | None = None, end: date | None = None, only: list[str] | None = None) -> dict:
+    """Every variant on the backtest's period and data (up to the day before the live start,
+    fixed dataset revision)."""
     start = start or config.START
-    end = end or backtest.default_end()
+    end = min(end or backtest.default_end(), config.LIVE_START)
     variants = [v for v in VARIANTS if not only or v.key in only]
     data: dict[str, tuple[pd.DataFrame, list[str]]] = {}
     rows = []
-    for v in variants:
-        if v.data not in data:
-            kw = {"with_load": {"use_load_forecast": True}, "archive_only": {"archive_only": True}}.get(v.data, {})
-            df, cols = backtest.dataset(start, end, **({"use_load_forecast": False} | kw))
-            if v.data == "main":
-                err = panel.build(start, end, with_fundamentals=True)[list(TECH_ERRORS)]
-                df = df.join(err)
-            data[v.data] = (df, cols)
-        df, cols = data[v.data]
-        t0 = time.time()
-        res = walk(df, cols, start, end, v)
-        rows.append(_row(v, res, df, time.time() - t0))
-        LOG.info("robustness %-18s net %9.0f  t %5s  capped t %5s", v.key, rows[-1]["net_eur"],
-                 rows[-1]["t_daily_hac"], rows[-1]["capped_t"])
+    with hf.pinned(config.BACKTEST_HF_REVISION):
+        for v in variants:
+            if v.data not in data:
+                kw = {"with_load": {"use_load_forecast": True}, "archive_only": {"archive_only": True}}.get(v.data, {})
+                df, cols = backtest.dataset(start, end, **({"use_load_forecast": False} | kw))
+                if v.data == "main":
+                    err = panel.build(start, end, with_fundamentals=True)[list(TECH_ERRORS)]
+                    df = df.join(err)
+                data[v.data] = (df, cols)
+            df, cols = data[v.data]
+            t0 = time.time()
+            res = walk(df, cols, start, end, v)
+            rows.append(_row(v, res, df, time.time() - t0))
+            LOG.info("robustness %-18s net %9.0f  t %5s  capped t %5s", v.key, rows[-1]["net_eur"],
+                     rows[-1]["t_daily_hac"], rows[-1]["capped_t"])
+        prov = backtest.provenance()
     out = {"generated_at": now().isoformat(), "capped_eur_mwh": CAP,
            "note": "all variants that were run, on the same walk-forward split; the main model was fixed beforehand",
-           "variants": rows, "provenance": backtest.provenance()}
+           "variants": rows, "provenance": prov}
     p = Path(config.REPORTS_DIR) / "robustness.json"
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(out, indent=1, default=str))

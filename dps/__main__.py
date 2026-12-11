@@ -2,7 +2,7 @@
 
   fetch      prices, load and ID-AEP into data/ (ENTSOE_API_KEY, NTP_CLIENT_ID/SECRET)
   explain    part 1: spread vs. TSO day-ahead forecast errors -> reports/explain.json
-  backtest   part 2: walk-forward strategy vs. baselines -> reports/backtest.*
+  backtest   part 2: walk-forward strategy vs. baselines up to the live start -> reports/backtest.*
   report     chart, reports/REPORT.md and the RESULTS section of README.md
   robustness every variant tried, same walk-forward -> reports/robustness.json
   checks     are the weather time stamps true? archive vs. recorded runs -> reports/checks.json
@@ -10,6 +10,8 @@
   status     live: is a signal due now? (exists / too early / too late / due)
   signal     live: tomorrow's positions -> signals/YYYY-MM-DD.csv (11:10-11:50 local)
   settle     live: book signals whose ID-AEP is out -> live/ledger.csv, README
+  parity     recompute last week's live signals with the backtest code on the data they saw;
+             fails if a single position differs -> reports/parity.json
   demo       the whole pipeline on synthetic data, no keys needed (numbers are made up)
 """
 from __future__ import annotations
@@ -76,6 +78,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--day", help="delivery day, default tomorrow")
     s.add_argument("--force", action="store_true", help="ignore the time window (late signals are never counted)")
     sub.add_parser("settle")
+    sub.add_parser("parity")
     d = sub.add_parser("demo")
     d.add_argument("--out", default="demo")
     d.add_argument("--noise", action="store_true", help="a world without signal: nothing should earn")
@@ -114,6 +117,11 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "settle":
         from . import live
         print(json.dumps(live.settle(), indent=1))
+    if a.cmd == "parity":
+        from . import parity
+        res = parity.run()
+        print(json.dumps(res, indent=1))
+        return 0 if res["identical"] else 1
     if a.cmd == "demo":
         return demo(Path(a.out), a.noise)
     return 0

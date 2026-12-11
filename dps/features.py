@@ -237,16 +237,8 @@ def build(panel: pd.DataFrame, start: date, end: date, as_of: pd.Timestamp | Non
         else:
             for c in ("da_prev_slot", "da_prev_mean", "da_prev_std", "da_prev_shape"):
                 f[c] = np.nan
-        # spread history: only days whose ID-AEP was known at the decision time
-        known = [k for k in spread_m.index if k < d and spread_known.get(k, decision + pd.Timedelta(days=1)) <= decision]
-        hist = spread_m.loc[known[-28:]] if known else spread_m.iloc[0:0]
-        h14, h7 = hist.iloc[-14:], hist.iloc[-7:]
-        f["sp_slot_mean14"] = _nanmean(h14.to_numpy(dtype="float64"), axis=0)[s] if len(h14) else np.nan
-        f["sp_slot_mean28"] = _nanmean(hist.to_numpy(dtype="float64"), axis=0)[s] if len(hist) else np.nan
-        f["sp_slot_last"] = hist.iloc[-1].to_numpy(dtype="float64")[s] if len(hist) else np.nan
-        f["sp_mean7"] = _nanmean(h7.to_numpy(dtype="float64")) if len(h7) else np.nan
-        f["sp_absmean7"] = _nanmean(np.abs(h7.to_numpy(dtype="float64"))) if len(h7) else np.nan
-        f["diag_spread_last_known_day"] = str(known[-1]) if known else ""
+        for k, v in _spread_history(spread_m, spread_known, d, decision, s).items():
+            f[k] = v
         # calendar
         loc = qh.tz_convert(BERLIN)
         f["slot"] = s
@@ -258,6 +250,37 @@ def build(panel: pd.DataFrame, start: date, end: date, as_of: pd.Timestamp | Non
         rows.append(f)
     out = pd.concat(rows) if rows else pd.DataFrame()
     return out
+
+
+def _spread_history(spread_m: pd.DataFrame, spread_known: dict, d: date, decision: pd.Timestamp,
+                    s: np.ndarray) -> dict:
+    """Spread-history columns of day d: only days whose ID-AEP was known at the decision time."""
+    known = [k for k in spread_m.index if k < d and spread_known.get(k, decision + pd.Timedelta(days=1)) <= decision]
+    hist = spread_m.loc[known[-28:]] if known else spread_m.iloc[0:0]
+    h14, h7 = hist.iloc[-14:], hist.iloc[-7:]
+    return {
+        "sp_slot_mean14": _nanmean(h14.to_numpy(dtype="float64"), axis=0)[s] if len(h14) else np.nan,
+        "sp_slot_mean28": _nanmean(hist.to_numpy(dtype="float64"), axis=0)[s] if len(hist) else np.nan,
+        "sp_slot_last": hist.iloc[-1].to_numpy(dtype="float64")[s] if len(hist) else np.nan,
+        "sp_mean7": _nanmean(h7.to_numpy(dtype="float64")) if len(h7) else np.nan,
+        "sp_absmean7": _nanmean(np.abs(h7.to_numpy(dtype="float64"))) if len(h7) else np.nan,
+        "diag_spread_last_known_day": str(known[-1]) if known else "",
+    }
+
+
+def spread_history(panel: pd.DataFrame, start: date, end: date) -> pd.DataFrame:
+    """Only the spread-history columns for delivery days [start, end), from prices alone (no
+    weather): all the baselines need."""
+    spread_m = day_slot_matrix(panel, "spread")
+    spread_known = {d: t for d, t in zip(panel["day"], panel["spread_known_at"])}
+    rows = []
+    for d in days(start, end):
+        qh = qh_index(d)
+        f = pd.DataFrame(_spread_history(spread_m, spread_known, d, issue_time(d), slot(qh)), index=qh)
+        f.index.name = "ts"
+        f["day"] = d
+        rows.append(f)
+    return pd.concat(rows) if rows else pd.DataFrame()
 
 
 def feature_columns(df: pd.DataFrame) -> list[str]:

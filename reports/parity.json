@@ -1,0 +1,48 @@
+{
+ "generated_at": "2026-12-11T18:29:46.627500+00:00",
+ "checked_from": "2026-12-09",
+ "signals": 4,
+ "identical": true,
+ "rows": [
+  {
+   "delivery_day": "2026-12-09",
+   "quarter_hours": 96,
+   "positions_differing": 0,
+   "max_forecast_diff_eur_mwh": 0.0,
+   "threshold_live": 5.0,
+   "threshold_backtest": 5.0,
+   "data_revision": "f2ee5fbe854339aa178d6699ccc4eec62aefd573",
+   "model_data_revision": "0bb9e23ba5b923e696fe73a0fbf868ddafe264dd"
+  },
+  {
+   "delivery_day": "2026-12-10",
+   "quarter_hours": 96,
+   "positions_differing": 0,
+   "max_forecast_diff_eur_mwh": 0.0,
+   "threshold_live": 5.0,
+   "threshold_backtest": 5.0,
+   "data_revision": "6cb225202f419fde1526555a6a8d0a4f7ebaa7c9",
+   "model_data_revision": "0bb9e23ba5b923e696fe73a0fbf868ddafe264dd"
+  },
+  {
+   "delivery_day": "2026-12-11",
+   "quarter_hours": 96,
+   "positions_differing": 0,
+   "max_forecast_diff_eur_mwh": 0.0,
+   "threshold_live": 5.0,
+   "threshold_backtest": 5.0,
+   "data_revision": "27c011bd38ee030b4e8f259c20ecd6f2cde8ea50",
+   "model_data_revision": "0bb9e23ba5b923e696fe73a0fbf868ddafe264dd"
+  },
+  {
+   "delivery_day": "2026-12-12",
+   "quarter_hours": 96,
+   "positions_differing": 0,
+   "max_forecast_diff_eur_mwh": 0.0,
+   "threshold_live": 5.0,
+   "threshold_backtest": 5.0,
+   "data_revision": "52e275451e8a4119f26e6fdb940c8e43e4f6864c",
+   "model_data_revision": "0bb9e23ba5b923e696fe73a0fbf868ddafe264dd"
+  }
+ ]
+}
