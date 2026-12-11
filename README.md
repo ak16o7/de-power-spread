@@ -59,6 +59,7 @@ Dashed line: first live signal (2026-10-10). Up to it the model line is the back
 | NWP only at the vintage of the previous-runs archive | +101,530 | 1.53 |
 | fixed threshold 2 €/MWh instead of selection | +21,416 | 0.19 |
 | test start December 2025 | +111,498 | 1.44 |
+| Same model, other seeds (5–9 / 10–14) | +101,451 / +112,055 | 1.16 / 1.29 |
 | Single fit instead of seed mean (seeds 0–4) | -7,548 to +150,733 | -0.11 to 1.93 |
 
 All 26 variants, cost sensitivity, long/short, monthly figures, ex-post regression and data check: [reports/REPORT.md](reports/REPORT.md).
@@ -152,9 +153,9 @@ All 26 variants, cost sensitivity, long/short, monthly figures, ex-post regressi
   vintage, test start, seeds. All of it in [reports/REPORT.md](reports/REPORT.md).
 - **Backtest period and data:** the backtest ends the day before the first live signal; from
   then on the live record is the result, and no day traded live is simulated again. It reads one
-  fixed revision of the weather dataset (later revisions also change past values, e.g. revised
-  installed capacity), so the weekly rerun gives the same numbers. `reports/backtest.json`
-  records the code commit, the dataset revision and the state of the data cache.
+  fixed revision of the weather dataset, so the weekly rerun gives the same numbers.
+  `reports/backtest.json` records the code commit, the dataset revision and the state of the
+  data cache.
 
 ### Changes after the first backtest
 

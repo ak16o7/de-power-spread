@@ -350,6 +350,10 @@ def readme_markdown(bt: dict, ex: dict | None, rob: dict | None, image: str = "r
         L += ["", "**Robustness** (excerpt; same splits, same costs):", "",
               "| Variant | Net € | t (HAC) |", "|---|---:|---:|"]
         L += [f"| {label} | {_fmt(r['net_eur'], 0, True)} | {_fmt(r['t_daily_hac'], 2)} |" for label, r in rows]
+        sets = [rv[k] for k in ("seeds_5_9", "seeds_10_14") if k in rv]
+        if len(sets) == 2:
+            L.append(f"| Same model, other seeds (5–9 / 10–14) | {' / '.join(_fmt(r['net_eur'], 0, True) for r in sets)} | "
+                     f"{' / '.join(_fmt(r['t_daily_hac'], 2) for r in sets)} |")
         if single:
             n = [r["net_eur"] for r in single]
             t = [r["t_daily_hac"] for r in single if r["t_daily_hac"] is not None]
