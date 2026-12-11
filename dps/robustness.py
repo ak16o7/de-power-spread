@@ -1,8 +1,8 @@
-"""Sensitivity of the backtest: the same walk-forward with one thing changed at a time.
+"""Every variant we tried, on the same walk-forward split, in one table.
 
-Other random seeds show the estimation noise, a fixed threshold the effect of the monthly
-choice, and the dropped feature groups where the signal comes from. None of these is an
-alternative strategy; the model stays as specified in config.py.
+They are all reported, the good and the bad: picking the best row of this table and
+calling it the strategy would be fitting the test period. Read the table as the
+uncertainty of the headline number, not as a menu.
 """
 from __future__ import annotations
 
@@ -52,14 +52,41 @@ class Variant:
     grid: tuple | None = None          # None: config.THRESHOLD_GRID
 
 
-VARIANTS = [
-    Variant("main", "", "The model as backtested"),
-    Variant("seeds_5_9", "", "Other random seeds (5–9)", seeds=(5, 6, 7, 8, 9)),
-    Variant("seeds_10_14", "", "Other random seeds (10–14)", seeds=(10, 11, 12, 13, 14)),
-    Variant("fixed_2", "", "Fixed threshold 2 €/MWh instead of the monthly choice", rule="fixed"),
-    Variant("no_weather", "", "Without weather features", drop=WEATHER_PREFIXES + MW_COLS),
-    Variant("no_spread_history", "", "Without spread history", drop=("sp_",)),
-]
+VARIANTS = (
+    Variant("main", "Main model", "main model: no load forecast, mean of five seeds, "
+            "threshold at least 2 €/MWh"),
+    Variant("with_load", "Data", "with load forecast", data="with_load"),
+    Variant("archive_only", "Data", "weather only as fresh as in the archive (complete runs cut back to its "
+            "leads of 24–29 h and 48–53 h)", data="archive_only"),
+    Variant("no_capacity", "Data", "without MW features (no installed capacity)", drop=MW_COLS),
+    Variant("zero_threshold", "Decision rule", "threshold 0 allowed (rule until 9 Oct 2026)",
+            grid=(0.0,) + config.THRESHOLD_GRID),
+    Variant("fixed_2", "Decision rule", "fixed threshold 2 €/MWh, nothing selected", rule="fixed"),
+    Variant("val_56", "Decision rule", "threshold chosen on 56 instead of 28 days", validation_days=56),
+    Variant("pooled", "Decision rule", "threshold chosen on all out-of-sample days so far", rule="pooled"),
+    Variant("split", "Decision rule", "separate thresholds for long and short, \"never\" allowed", rule="split"),
+    Variant("signal_size", "Decision rule", "size by signal strength (10–20 MW)", sizing="signal"),
+    Variant("median", "Model", "median instead of squared loss", params=(("loss", "absolute_error"),)),
+    Variant("regularised", "Model", "more regularized (150 trees, ≥ 500 quarter hours per leaf)",
+            params=(("max_iter", 150), ("min_samples_leaf", 500))),
+    Variant("cap_100", "Model", "training target hard-capped at ±100 €/MWh", target_cap=100.0, clip_quantiles=(0.0, 1.0)),
+    Variant("bagging", "Model", "mean of 5 models on daily bootstraps", bag=5),
+    Variant("two_stage", "Model", "two-stage: predict the TSO forecast errors, then convert to €", two_stage=True),
+    Variant("no_weather", "Feature group dropped", "without weather", drop=WEATHER_PREFIXES + MW_COLS),
+    Variant("no_spread_history", "Feature group dropped", "without spread history", drop=("sp_",)),
+    Variant("no_da_prev", "Feature group dropped", "without the previous day's day-ahead prices", drop=("da_prev_",)),
+    Variant("start_december", "Start month", "test from December 2025 (59 instead of 60 training days required)",
+            min_train_days=59),
+    # The seed only drives the early-stopping holdout inside each gradient-boosting fit.
+    # Single fits show the raw estimation noise; other seed sets show what is left of it
+    # after averaging.
+    *(Variant(f"single_{s}", "Seed", f"a single model instead of the mean, seed {s}",
+              seeds=(s,)) for s in (0, 1, 2, 3, 4)),
+    Variant("seeds_5_9", "Seed", "mean over seeds 5–9", seeds=(5, 6, 7, 8, 9)),
+    Variant("seeds_10_14", "Seed", "mean over seeds 10–14", seeds=(10, 11, 12, 13, 14)),
+)
+
+
 LABELS = {v.key: v.label for v in VARIANTS}
 GROUPS = {v.key: v.group for v in VARIANTS}
 
@@ -179,8 +206,8 @@ def _row(v: Variant, res: pd.DataFrame, df: pd.DataFrame, secs: float) -> dict:
 
 
 def run(start: date | None = None, end: date | None = None, only: list[str] | None = None) -> dict:
-    s0, end = backtest.frozen_window(end)
-    start = start or s0
+    start = start or config.START
+    end = end or backtest.default_end()
     variants = [v for v in VARIANTS if not only or v.key in only]
     data: dict[str, tuple[pd.DataFrame, list[str]]] = {}
     rows = []
@@ -199,7 +226,7 @@ def run(start: date | None = None, end: date | None = None, only: list[str] | No
         LOG.info("robustness %-18s net %9.0f  t %5s  capped t %5s", v.key, rows[-1]["net_eur"],
                  rows[-1]["t_daily_hac"], rows[-1]["capped_t"])
     out = {"generated_at": now().isoformat(), "capped_eur_mwh": CAP,
-           "note": "sensitivity of the backtest: one change at a time, same walk-forward split",
+           "note": "all variants that were run, on the same walk-forward split; the main model was fixed beforehand",
            "variants": rows, "provenance": backtest.provenance()}
     p = Path(config.REPORTS_DIR) / "robustness.json"
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -209,17 +236,38 @@ def run(start: date | None = None, end: date | None = None, only: list[str] | No
 
 def markdown(rob: dict | None) -> str:
     if not rob or not rob.get("variants"):
-        return "_Not computed yet (`python -m dps robustness`)._\n"
+        return "_Robustness table not computed yet (`python -m dps robustness`)._\n"
     from .report import _fmt
     cap = rob.get("capped_eur_mwh", CAP)
-    L = [f"| | Net € | €/MWh | t | Net €, spread capped ±{cap:.0f} | Long € | Short € |",
-         "|---|---:|---:|---:|---:|---:|---:|"]
+    L = ["| Variant | Net € | €/MWh | t | Spread capped ±%.0f: net € (t) | t vs. sign per quarter hour | Long € | Short € |" % cap,
+         "|---|---:|---:|---:|---:|---:|---:|---:|"]
+    group = None
     for r in rob["variants"]:
-        if r["key"] not in LABELS:
-            continue
-        label = LABELS[r["key"]]
+        g = GROUPS.get(r["key"], r["group"])             # groups and labels live in the code too
+        if g != group:
+            group = g
+            L.append(f"| _{group}_ | | | | | | | |")
+        label = LABELS.get(r["key"], r["label"])          # labels live in the code, numbers in the JSON
         name = f"**{label}**" if r["key"] == "main" else label
-        L.append(f"| {name} | {_fmt(r['net_eur'], 0, True)} | {_fmt(r['eur_per_mwh'], 2, True)} | "
-                 f"{_fmt(r['t_daily_hac'], 2)} | {_fmt(r['capped_net_eur'], 0, True)} | "
-                 f"{_fmt(r['long_net_eur'], 0, True)} | {_fmt(r['short_net_eur'], 0, True)} |")
+        period = "" if r["key"] != "start_december" else f" ({r['from']} to {r['to']})"
+        L.append(f"| {name}{period} | {_fmt(r['net_eur'], 0, True)} | {_fmt(r['eur_per_mwh'], 2, True)} | "
+                 f"{_fmt(r['t_daily_hac'], 2)} | {_fmt(r['capped_net_eur'], 0, True)} ({_fmt(r['capped_t'], 1)}) | "
+                 f"{_fmt(r['t_vs_slot_sign_28d'], 2)} | {_fmt(r['long_net_eur'], 0, True)} | {_fmt(r['short_net_eur'], 0, True)} |")
+    nets = [r["net_eur"] for r in rob["variants"] if GROUPS.get(r["key"], r["group"]) != "Feature group dropped"
+            and r["key"] not in ("signal_size",)]
+    L.append(f"\nRange across the variants (without dropped feature groups and without the larger position): "
+             f"{_fmt(min(nets), 0, True)} to {_fmt(max(nets), 0, True)} €.")
+    single = [r for r in rob["variants"] if r["key"].startswith("single_")]
+    sets = [r for r in rob["variants"] if r["key"] == "main" or r["key"].startswith("seeds_")]
+    if len(single) > 1:
+        n = [r["net_eur"] for r in single]
+        t = [r["t_daily_hac"] for r in single if r["t_daily_hac"] is not None]
+        L.append(f"A single model lands between {_fmt(min(n), 0, True)} and {_fmt(max(n), 0, True)} € depending "
+                 f"on the seed (t {_fmt(min(t), 2)} to {_fmt(max(t), 2)}). That is the estimation noise before any "
+                 "design decision comes in; that is why the main model averages five seeds.")
+        if len(sets) > 1:
+            names = {"main": "0–4 (main model)", "seeds_5_9": "5–9", "seeds_10_14": "10–14"}
+            L.append("Mean over five seeds: " + ", ".join(
+                f"{names.get(r['key'], r['key'])}: {_fmt(r['net_eur'], 0, True)} € (t {_fmt(r['t_daily_hac'], 2)})"
+                for r in sets) + ".")
     return "\n".join(L) + "\n"

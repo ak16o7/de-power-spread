@@ -69,9 +69,8 @@ def fit(df: pd.DataFrame, lags: int = 96) -> dict | None:
 
 
 def run(start: date | None = None, end: date | None = None) -> dict:
-    config.HF_REVISION = config.BACKTEST_HF_REVISION     # same data as the backtest
     start = start or config.START
-    end = end or min(config.LIVE_START, now().tz_convert(BERLIN).date())
+    end = end or now().tz_convert(BERLIN).date()
     df = panel.build(start, end, with_fundamentals=True)
     hours = pd.DatetimeIndex(df.index).tz_convert(BERLIN).hour
     out = {"generated_at": now().isoformat(), "period": {"from": str(start), "to": str(end)},

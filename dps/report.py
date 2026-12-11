@@ -27,7 +27,19 @@ def _fmt(x, nd=0, signed=False):
     return f"{x:+,.{nd}f}" if signed else f"{x:,.{nd}f}"
 
 
-def chart(results: pd.DataFrame, out: Path, title_note: str = "") -> None:
+def live_daily(ledger_path: Path | None = None) -> pd.Series:
+    """Net PnL per counted live day (late signals never count), indexed by delivery day."""
+    p = ledger_path or Path(config.LIVE_DIR) / "ledger.csv"
+    if not p.is_file():
+        return pd.Series(dtype="float64")
+    lg = pd.read_csv(p, dtype={"day": str})
+    lg = lg[~lg["late"].astype(bool)]
+    return lg.groupby(pd.to_datetime(lg["day"]))["net_eur"].sum().astype("float64")
+
+
+def chart(results: pd.DataFrame, out: Path, title_note: str = "", live: pd.Series | None = None) -> None:
+    """Backtest: model and baselines. With `live`: a dashed line at the first live day and the live
+    record from there, starting at the backtest model's level on the day before."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -50,14 +62,28 @@ def chart(results: pd.DataFrame, out: Path, title_note: str = "") -> None:
         if g.empty:
             continue
         cum = g.groupby("day")["net"].sum().reindex(days, fill_value=0).cumsum() / 1000
-        ax.plot(cum.index, cum.to_numpy(), color=COLOR[s], linewidth=2.0, label=LABEL[s],
+        with_live = live is not None and len(live)
+        name = "Model, backtest" if s == "model" and with_live else LABEL[s]
+        ax.plot(cum.index, cum.to_numpy(), color=COLOR[s], linewidth=2.0, label=name,
                 zorder=3 if s == "model" else 2)
         if s == "model":
-            ax.annotate(f"{LABEL[s]}  {_fmt(cum.iloc[-1], 1, signed=True)} k€", (cum.index[-1], cum.iloc[-1]),
+            ax.annotate(f"{'Backtest' if with_live else LABEL[s]}  {_fmt(cum.iloc[-1], 1, signed=True)} k€",
+                        (cum.index[-1], cum.iloc[-1]),
                         xytext=(6, 0), textcoords="offset points", va="center", fontsize=8.5, color=INK)
+    if live is not None and len(live):
+        start = live.index.min()
+        mg = res[res["strategy"] == "model"].groupby("day")["net"].sum()
+        base = float(mg[mg.index < start].sum()) / 1000
+        lv = live.reindex(pd.date_range(start, live.index.max(), freq="D"), fill_value=0.0)
+        lc = base + lv.cumsum() / 1000
+        ax.plot([start - pd.Timedelta(days=1), *lc.index], [base, *lc.to_numpy()], color=INK, linewidth=2.2,
+                zorder=4, label="Model, live (actual signals)")
+        ax.axvline(start, color=INK2, linewidth=0.9, linestyle="--", zorder=1)
+        ax.annotate(f"Live start {start:%-d %b %Y}", (start, 1), xycoords=("data", "axes fraction"),
+                    xytext=(4, -4), textcoords="offset points", va="top", fontsize=8, color=INK2)
     ax.axhline(0, color=INK2, linewidth=0.8)
     ax.set_ylabel("Cumulative net PnL, k€", color=INK2, fontsize=9)
-    ax.set_title(f"Backtest: model vs. baselines{title_note}", loc="left", color=INK, fontsize=11)
+    ax.set_title(f"Day-ahead → ID-AEP: model vs. baselines{title_note}", loc="left", color=INK, fontsize=11)
     leg = ax.legend(loc="best", frameon=False, fontsize=8.5)
     for t in leg.get_texts():
         t.set_color(INK)
@@ -74,203 +100,133 @@ def chart(results: pd.DataFrame, out: Path, title_note: str = "") -> None:
     plt.close(fig)
 
 
-def track_chart(bt_daily: pd.Series, ledger: pd.DataFrame, out: Path, live_start, bt: dict | None = None,
-                title: str = "Model: backtest, then live") -> dict:
-    """One time axis: the backtest's cumulative PnL up to the day before the live start, then the
-    live record from the ledger. The two halves keep their own numbers; the line only continues so
-    the timeline reads in one piece. Returns the numbers printed on the chart."""
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.dates
-    import matplotlib.pyplot as plt
-    from . import metrics
-    live_start = pd.Timestamp(live_start)
-    b = bt_daily.copy()
-    b.index = pd.to_datetime(b.index.astype(str))
-    b = b[b.index < live_start]
-    counted = ledger[~ledger["late"].astype(bool)] if len(ledger) else ledger
-    lv = (counted.assign(day=pd.to_datetime(counted["day"].astype(str))).groupby("day")["net_eur"].sum()
-          if len(counted) else pd.Series(dtype="float64"))
-    if len(lv):
-        lv = lv.reindex(pd.date_range(live_start, lv.index.max(), freq="D"), fill_value=0.0)
-    b_cum = b.cumsum() / 1000
-    base = float(b_cum.iloc[-1]) if len(b_cum) else 0.0
-    l_cum = base + lv.cumsum() / 1000
-    nums = {"backtest_net": float(b.sum()), "backtest_t": (bt or {}).get("strategies", {}).get("model", {}).get("t_daily_hac"),
-            "backtest_from": str(b.index.min().date()) if len(b) else None,
-            "backtest_to": str(b.index.max().date()) if len(b) else None,
-            "live_net": float(counted["net_eur"].sum()) if len(counted) else 0.0,
-            "live_days": int(len(counted)),
-            "live_t": metrics.hac_t(counted["net_eur"].to_numpy(dtype="float64")) if len(counted) > 2 else None,
-            "live_to": str(lv.index.max().date()) if len(lv) else None}
-    if len(counted):
-        dd = counted.set_index(counted["day"].astype(str))["net_eur"]
-        nums.update(best_day=str(dd.idxmax()), best_net=float(dd.max()), live_without_best=float(dd.sum() - dd.max()))
-
-    fig, ax = plt.subplots(figsize=(9, 4.8), facecolor=SURFACE, constrained_layout=True)
-    ax.set_facecolor(SURFACE)
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
-    for side in ("left", "bottom"):
-        ax.spines[side].set_color(GRID)
-    ax.tick_params(colors=INK2, labelsize=8.5)
-    ax.grid(axis="y", color=GRID, linewidth=0.8)
-    ax.set_axisbelow(True)
-    t_b = f", t {_fmt(nums['backtest_t'], 2)}" if nums["backtest_t"] is not None else ""
-    if len(b_cum):
-        ax.axvspan(b_cum.index.min(), live_start, color="#efeeea", zorder=0)
-        ax.plot(b_cum.index, b_cum.to_numpy(), color="#8fb3e3", linewidth=2.0, zorder=2,
-                label=f"Backtest (hypothetical), {b_cum.index.min():%-d %b} – {b_cum.index.max():%-d %b %Y}: "
-                      f"{_fmt(nums['backtest_net'] / 1000, 1, True)} k€{t_b}")
-    if len(l_cum):
-        t_l = f", t {_fmt(nums['live_t'], 2)}" if nums["live_t"] is not None else ""
-        best = (f"; without {pd.Timestamp(nums['best_day']):%-d %b}: {_fmt(nums['live_without_best'] / 1000, 1, True)} k€"
-                if "best_day" in nums else "")
-        x = [live_start - pd.Timedelta(days=1), *l_cum.index]
-        ax.plot(x, [base, *l_cum.to_numpy()], color=COLOR["model"], linewidth=2.2, zorder=3,
-                label=f"Live since {live_start:%-d %b %Y}: {_fmt(nums['live_net'] / 1000, 1, True)} k€ in "
-                      f"{nums['live_days']} days{t_l}{best}")
-    ax.axvline(live_start, color=INK2, linewidth=0.9, linestyle="--", zorder=1)
-    ax.axhline(0, color=INK2, linewidth=0.8)
-    ax.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%b %y"))
-    leg = ax.legend(loc="upper left", frameon=False, fontsize=8.5)
-    for t in leg.get_texts():
-        t.set_color(INK)
-    ax.set_ylabel("Cumulative net PnL, k€", color=INK2, fontsize=9)
-    ax.set_title(title, loc="left", color=INK, fontsize=11)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out, dpi=150, facecolor=SURFACE)
-    plt.close(fig)
-    return nums
-
-
-def track(out: Path | None = None) -> dict:
-    """Redraw reports/track.png from reports/daily.csv (frozen backtest) and live/ledger.csv."""
-    rep = Path(config.REPORTS_DIR)
-    daily = pd.read_csv(rep / "daily.csv", index_col="day")["model"]
-    lp = Path(config.LIVE_DIR) / "ledger.csv"
-    ledger = pd.read_csv(lp, dtype={"day": str}) if lp.is_file() else pd.DataFrame(columns=["day", "late", "net_eur"])
-    bt = json.loads((rep / "backtest.json").read_text())
-    return track_chart(daily, ledger, out or rep / "track.png", config.LIVE_START, bt)
-
-
-def _best_day(bt: dict, s: str = "model") -> dict | None:
-    """{"day", "net_eur"} of the strategy's best test day, if the backtest recorded it."""
-    return ((bt.get("spike_sensitivity") or {}).get(s) or {}).get("best_day")
-
-
-def _spike_caps(row: dict) -> list[str]:
-    return [k for k in row if k.isdigit()]
-
-
-def _vs_line(bt: dict) -> str:
-    """Model minus each baseline in daily PnL, and the criterion fixed in advance."""
+def verdict(bt: dict) -> list[str]:
+    """The pre-stated pass/fail check and the numbers that decide whether it matters."""
+    m = bt["strategies"]["model"]
     vs = bt["model_vs"]
-    passed = bt.get("verdict", {}).get("passed", all((v.get("t_hac") or 0) > 2 for v in vs.values()))
-    parts = ", ".join(f"{LABEL[b].lower()} t {_fmt(v['t_hac'], 2)}" for b, v in vs.items())
-    return (f"Model minus baseline, daily PnL (Newey-West): {parts}. Criterion fixed in advance, "
-            f"beat every baseline with t > 2: **{'met' if passed else 'not met'}**.")
-
-
-def _strategy_table(bt: dict, cap: str) -> list[str]:
-    st = bt["strategies"]
-    spikes = bt.get("spike_sensitivity") or {}
-    L = [f"| Strategy | Net PnL € | € per MWh | t-stat | Sharpe | Max drawdown € | Net PnL €, spread capped ±{cap} |",
-         "|---|---:|---:|---:|---:|---:|---:|"]
-    for s in ORDER:
-        v = st.get(s)
-        if not v:
-            continue
-        name = f"**{LABEL[s]}**" if s == "model" else LABEL[s]
-        c = ((spikes.get(s) or {}).get(cap) or {}).get("net_eur")
-        L.append(f"| {name} | {_fmt(v['net_eur'], 0, True)} | {_fmt(v['eur_per_mwh'], 2, True)} | "
-                 f"{_fmt(v['t_daily_hac'], 2)} | {_fmt(v['sharpe_daily_ann'], 2)} | {_fmt(v['max_drawdown_eur'], 0)} | "
-                 f"{_fmt(c, 0, True)} |")
-    return L
-
-
-def _concentration(bt: dict) -> str:
+    won = [f"{LABEL[b]} (t {_fmt(v['t_hac'], 2)})" for b, v in vs.items() if (v.get("t_hac") or 0) > 2]
+    lost = [f"{LABEL[b]} (t {_fmt(v['t_hac'], 2)})" for b, v in vs.items() if not (v.get("t_hac") or 0) > 2]
+    passed = bt.get("verdict", {}).get("passed", not lost)
+    L = ["**Verdict on the criterion fixed in advance** (the model only counts if it beats every baseline "
+         "in daily PnL with t > 2): " + ("**met**." if passed else "**not met**.")]
+    if won:
+        L[-1] += f" Beaten: {', '.join(won)}."
+    if lost:
+        L[-1] += f" Not beaten: {', '.join(lost)}."
+    be = (bt.get("break_even_slippage_eur_mwh") or {}).get("model")
+    ls = (bt.get("long_short") or {}).get("model")
     sp = (bt.get("spike_sensitivity") or {}).get("model", {})
     wb = next((v for k, v in sp.items() if k.startswith("without_best_")), None)
-    n = next((k.split("_")[2] for k in sp if k.startswith("without_best_")), "10")
-    best = _best_day(bt)
-    if wb is None:
-        return ""
-    s = f"Without the {n} best days {_fmt(wb, 0, True)} € remain"
-    if best:
-        s = f"The best day ({best['day']}) alone brings {_fmt(best['net_eur'], 0, True)} €; w" + s[1:]
-    return s + "."
-
-
-def _setup_line(bt: dict) -> str:
-    tp, a = bt["test_period"], bt["assumptions"]
-    return (f"{tp['from']} to {tp['to']}, {tp['days']} delivery days. Walk-forward: the model is refit at the "
-            f"start of every month on what was known then and trades that month. {_fmt(a['size_mw'], 0)} MW per "
-            f"traded quarter hour, costs {_fmt(a['fee_eur_mwh_per_leg'], 2)} €/MWh per leg plus "
-            f"{_fmt(a['slippage_eur_mwh'], 1)} €/MWh slippage against the ID-AEP.")
+    nbest = next((k.split("_")[2] for k in sp if k.startswith("without_best_")), "10")
+    bullets = []
+    if be is not None:
+        bullets.append(f"- **Execution break-even:** The model earns {_fmt(m['eur_per_mwh'], 2, True)} €/MWh "
+                       f"net at {_fmt(bt['assumptions']['slippage_eur_mwh'], 1)} €/MWh slippage. If the exit costs "
+                       f"more than {_fmt(be, 1)} €/MWh against the ID-AEP, the profit is gone. Whether real execution "
+                       "manages that, this backtest can't show: the ID-AEP is an index, not a price you can "
+                       "trade at.")
+    if ls:
+        bullets.append(f"- **Long vs. short:** long {_fmt(ls['long_net_eur'], 0, True)} € on {_fmt(ls['long_mwh'])} MWh, "
+                       f"short {_fmt(ls['short_net_eur'], 0, True)} € on {_fmt(ls['short_mwh'])} MWh.")
+    if wb is not None:
+        bullets.append(f"- **Spikes:** without the {nbest} best days, {_fmt(wb, 0, True)} € remain "
+                       f"of {_fmt(m['net_eur'], 0, True)} €.")
+    return L + ([""] + bullets if bullets else [])
 
 
 def markdown(bt: dict, ex: dict | None, image: str = "reports/pnl.png", rob: dict | None = None,
              chk: dict | None = None) -> str:
     from . import checks, robustness
     a = bt["assumptions"]
-    cap = str(int(config.SPIKE_CAPS[len(config.SPIKE_CAPS) // 2]))
-    L = [_setup_line(bt) + f" If the ID-AEP is missing, {_fmt(a['missing_exit_penalty_eur_mwh'], 0)} €/MWh "
-         "are booked as a loss.", "",
-         f"![PnL]({image})", "", *_strategy_table(bt, cap), "", _vs_line(bt), ""]
-    conc = _concentration(bt)
-    if conc:
-        L += [conc, ""]
-    be = bt.get("break_even_slippage_eur_mwh") or {}
+    tp = bt["test_period"]
+    L = [f"Test period {tp['from']} to {tp['to']} ({tp['days']} days, walk-forward, every month out of sample). "
+         f"Position {a['size_mw']:.0f} MW per traded quarter hour, entry at the day-ahead price, exit valued "
+         f"at the ID-AEP (benchmark, not a tradable price). "
+         f"Costs: {_fmt(a['fee_eur_mwh_per_leg'], 2)} €/MWh per side, {_fmt(a['slippage_eur_mwh'], 1)} €/MWh slippage "
+         f"on exit, {_fmt(a['missing_exit_penalty_eur_mwh'], 0)} €/MWh penalty if the ID-AEP is missing.\n",
+         *verdict(bt), "",
+         f"![PnL]({image})\n",
+         "| Strategy | Net € | €/MWh | MWh | Hit rate | Sharpe (ann.) | t (HAC) | Max drawdown € | Worst day € | ID-AEP missing |",
+         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    for s in ORDER:
+        v = bt["strategies"].get(s)
+        if not v:
+            continue
+        name = f"**{LABEL[s]}**" if s == "model" else LABEL[s]
+        L.append(f"| {name} | {_fmt(v['net_eur'], 0, True)} | {_fmt(v['eur_per_mwh'], 2, True)} | {_fmt(v['mwh'])} | "
+                 f"{_fmt(None if v['hit_rate'] is None else v['hit_rate'] * 100, 0)} % | {_fmt(v['sharpe_daily_ann'], 2)} | "
+                 f"{_fmt(v['t_daily_hac'], 2)} | {_fmt(v['max_drawdown_eur'])} | {_fmt(v['worst_day_eur'])} | {v['missing_exit_qh']} |")
+    mc = bt.get("model_vs_capped", {})
+    cap = mc.get("cap_eur_mwh")
+    L += ["", "**Model minus baseline**, daily PnL (t > 2: a lead beyond noise):", "",
+          "| vs. | Avg €/day | t (HAC) |" + (f" Avg €/day, spread capped ±{cap:.0f} | t |" if mc else ""),
+          "|---|---:|---:|" + ("---:|---:|" if mc else "")]
+    for b, v in bt["model_vs"].items():
+        extra = f" {_fmt(mc[b]['mean_eur_per_day'], 1, True)} | {_fmt(mc[b]['t_hac'], 2)} |" if b in mc else ""
+        L.append(f"| {LABEL[b]} | {_fmt(v['mean_eur_per_day'], 1, True)} | {_fmt(v['t_hac'], 2)} |" + extra)
+    sp = bt.get("spike_sensitivity")
+    if sp:
+        first = next(iter(sp.values()))
+        caps = [k for k in first if k != "top10_qh_net_eur" and not k.startswith("without_best_")]
+        wb = next((k for k in first if k.startswith("without_best_")), None)
+        wb_head = f" without the {wb.split('_')[2]} best days |" if wb else ""
+        L += ["", "**Spike dependence**: net PnL in € if the spread were capped at ±X €/MWh (t in brackets). "
+              "What disappears under the cap came from a few price spikes.", "",
+              "| Strategy | uncapped | of which 10 largest quarter hours |" + wb_head + " "
+              + " | ".join(f"±{c}" for c in caps) + " |",
+              "|---|---:|---:|" + ("---:|" if wb else "") + "---:|" * len(caps)]
+        for s in ORDER:
+            row = sp.get(s)
+            if not row:
+                continue
+            cells = " | ".join(f"{_fmt(row[c]['net_eur'], 0, True)} ({_fmt(row[c]['t_daily_hac'], 1)})" for c in caps)
+            wb_cell = f" {_fmt(row[wb], 0, True)} |" if wb else ""
+            L.append(f"| {LABEL[s]} | {_fmt(bt['strategies'][s]['net_eur'], 0, True)} | "
+                     f"{_fmt(row['top10_qh_net_eur'], 0, True)} |{wb_cell} {cells} |")
     slips = list(next(iter(bt["slippage_sensitivity"].values())).keys())
-    L += ["## Costs", "",
-          "Net PnL in € by slippage against the ID-AEP (€/MWh). Break-even: the slippage at which the profit is gone.", "",
-          "| Strategy | " + " | ".join(_fmt(float(k), 1) for k in slips) + " | Break-even €/MWh |",
-          "|---|" + "---:|" * len(slips) + "---:|"]
+    be = bt.get("break_even_slippage_eur_mwh") or {}
+    L += ["", "**Cost sensitivity**: net PnL in € at a slippage (€/MWh against the ID-AEP) of", "",
+          "| Strategy | " + " | ".join(_fmt(float(k), 1) for k in slips) + " |" + (" Break-even €/MWh |" if be else ""),
+          "|---|" + "---:|" * len(slips) + ("---:|" if be else "")]
     for s in ORDER:
         row = bt["slippage_sensitivity"].get(s)
         if row:
             b = be.get(s)
-            L.append(f"| {LABEL[s]} | " + " | ".join(_fmt(row[k], 0, True) for k in slips)
-                     + f" | {_fmt(b, 1) if b is not None and b > 0 else '–'} |")
-    sp = bt.get("spike_sensitivity")
-    if sp:
-        caps = _spike_caps(next(iter(sp.values())))
-        L += ["", "## Price spikes", "",
-              "Net PnL in € if the spread were capped at ±X €/MWh (t in brackets). What disappears under the cap "
-              "came from a few spikes.", "",
-              "| Strategy | uncapped | " + " | ".join(f"±{c}" for c in caps) + " |",
-              "|---|---:|" + "---:|" * len(caps)]
+            L.append(f"| {LABEL[s]} | " + " | ".join(_fmt(row[k], 0, True) for k in slips) + " |"
+                     + (f" {_fmt(b, 1) if b is not None and b > 0 else '– (loses even without slippage)'} |" if be else ""))
+    ls = bt.get("long_short")
+    if ls:
+        L += ["", "**Long and short side** (net €, MWh in brackets)", "",
+              "| Strategy | long | short |", "|---|---:|---:|"]
         for s in ORDER:
-            row = sp.get(s)
-            if row:
-                L.append(f"| {LABEL[s]} | {_fmt(bt['strategies'][s]['net_eur'], 0, True)} | " + " | ".join(
-                    f"{_fmt(row[c]['net_eur'], 0, True)} ({_fmt(row[c]['t_daily_hac'], 1)})" for c in caps) + " |")
-    ls = (bt.get("long_short") or {}).get("model")
-    L += ["", "## Months", "", "| Month | Net € | MWh | Threshold €/MWh |", "|---|---:|---:|---:|"]
+            r = ls.get(s)
+            if r:
+                L.append(f"| {LABEL[s]} | {_fmt(r['long_net_eur'], 0, True)} ({_fmt(r['long_mwh'])}) | "
+                         f"{_fmt(r['short_net_eur'], 0, True)} ({_fmt(r['short_mwh'])}) |")
+    L += ["", "**Model per month**", "", "| Month | Net € | MWh | Threshold €/MWh | Training days |", "|---|---:|---:|---:|---:|"]
     th = {m["month"]: m for m in bt["months"]}
     for mon, v in bt["model_monthly"].items():
-        L.append(f"| {mon} | {_fmt(v['net_eur'], 0, True)} | {_fmt(v['mwh'])} | {_fmt(th.get(mon, {}).get('threshold'), 0)} |")
-    if ls:
-        L += ["", f"Long side {_fmt(ls['long_net_eur'], 0, True)} € on {_fmt(ls['long_mwh'])} MWh, short side "
-                  f"{_fmt(ls['short_net_eur'], 0, True)} € on {_fmt(ls['short_mwh'])} MWh."]
-    L += ["", "## Sensitivity", "",
-          "The same walk-forward with one thing changed. Other seeds show how much the result moves from "
-          "estimation noise alone.", "", robustness.markdown(rob),
-          "## What moves the spread (ex post)", "",
-          "Regression of the spread on the TSO day-ahead forecast errors (actual minus forecast). Not used by the "
-          "model; it shows what the model is trying to anticipate.", "",
-          explain.markdown(ex) if ex else "_missing_",
-          "## Weather data timestamps", "",
-          "The lookahead test checks that the code respects every `available_at`. This checks the stamps "
-          "themselves: archive values against complete model runs.", "",
+        mm = th.get(mon, {})
+        L.append(f"| {mon} | {_fmt(v['net_eur'], 0, True)} | {_fmt(v['mwh'])} | {_fmt(mm.get('threshold'), 0)} | "
+                 f"{mm.get('train_days', '–')} |")
+    L += ["", "### Robustness: every variant tested", "",
+          "Same walk-forward, same costs. Every variant is here, including the bad ones. Calling the best row "
+          "the strategy would be fitting to the test period: the table shows how uncertain the headline "
+          "number is.", "",
+          robustness.markdown(rob)]
+    L += ["### What a forecast error costs (ex post)", "", explain.markdown(ex) if ex else "_missing_"]
+    L += ["### Are the weather data timestamps right?", "",
+          "The lookahead test checks that the code respects every `available_at`. Whether the stamps themselves "
+          "are right can be checked where the dataset has both kinds of forecast: archive values (\"day 1\" = at "
+          "least 24 h old, \"day 2\" = 48 h) and complete runs (backfilled or recorded live).", "",
           checks.markdown(chk)]
     prov = bt.get("provenance") or {}
     if prov:
         rev = ", ".join(prov.get("hf_revisions") or []) or "–"
         cc = str(prov.get("code_commit") or "–")
         cc = cc[:7] + ("+dirty" if cc.endswith("+dirty") else "")
-        L += ["", f"<sub>Code {cc}, weather data {prov.get('hf_dataset')} @ {rev[:12] if rev != '–' else rev}.</sub>"]
+        L += ["", f"<sub>Computed {bt['generated_at'][:16].replace('T', ' ')} UTC, code {cc}, "
+                  f"weather data {prov.get('hf_dataset')} @ {rev[:12] if rev != '–' else rev}.</sub>"]
     return "\n".join(L) + "\n"
 
 
@@ -278,22 +234,101 @@ def _rob(rob: dict | None) -> dict:
     return {r["key"]: r for r in (rob or {}).get("variants", [])}
 
 
-def readme_markdown(bt: dict, ex: dict | None, rob: dict | None, image: str = "reports/pnl.png") -> str:
-    """The README block. Every statement is derived from the numbers."""
+def readme_markdown(bt: dict, ex: dict | None, rob: dict | None, image: str = "reports/pnl.png",
+                    live_start: str | None = None) -> str:
+    """The short version for the README (readers from power trading). Everything else is in
+    REPORT.md. Every statement is derived from the numbers, so it stays true when the weekly
+    run updates them."""
+    st = bt["strategies"]
+    m = st["model"]
+    tp = bt["test_period"]
+    a = bt["assumptions"]
+    vs = bt["model_vs"]
+    vc = bt.get("model_vs_capped") or {}
+    rv = _rob(rob)
+    spikes = bt.get("spike_sensitivity") or {}
     cap = str(int(config.SPIKE_CAPS[len(config.SPIKE_CAPS) // 2]))
-    L = [_setup_line(bt), "", f"![Cumulative net PnL, backtest]({image})", "", *_strategy_table(bt, cap), "",
-         "t-stat and Sharpe from daily PnL. " + _vs_line(bt)]
-    notes = [n for n in (_concentration(bt),) if n]
-    capped = ((bt.get("spike_sensitivity") or {}).get("model") or {}).get(cap) or {}
-    if capped.get("net_eur") is not None:
-        notes.append(f"With the spread capped at ±{cap} €/MWh, so that single spikes can't decide it, the model "
-                     f"makes {_fmt(capped['net_eur'], 0, True)} € (t {_fmt(capped.get('t_daily_hac'), 2)}).")
-    nw = _rob(rob).get("no_weather")
+    capped = {s: (spikes.get(s) or {}).get(cap, {}) for s in ORDER}
+    passed = bt.get("verdict", {}).get("passed", False)
+    be = (bt.get("break_even_slippage_eur_mwh") or {}).get("model")
+    ls = (bt.get("long_short") or {}).get("model") or {}
+    wb = next((v for k, v in spikes.get("model", {}).items() if k.startswith("without_best_")), None)
+    L = [f"Out of sample {tp['from']} to {tp['to']} ({tp['days']} delivery days), walk-forward with monthly refit, "
+         f"{_fmt(a['size_mw'], 0)} MW per traded quarter hour, costs {_fmt(a['fee_eur_mwh_per_leg'], 2)} €/MWh per leg "
+         f"plus {_fmt(a['slippage_eur_mwh'], 1)} €/MWh slippage against the ID-AEP. As of {bt['generated_at'][:10]}.", "",
+         "| Metric | Model |", "|---|---:|",
+         f"| Net PnL | {_fmt(m['net_eur'], 0, True)} € |",
+         f"| Net per traded MWh | {_fmt(m['eur_per_mwh'], 2, True)} € |",
+         f"| Traded volume | {_fmt(m['mwh'])} MWh |",
+         f"| t-stat of daily PnL (Newey-West) | {_fmt(m['t_daily_hac'], 2)} |",
+         f"| Sharpe p.a. (daily PnL) | {_fmt(m['sharpe_daily_ann'], 2)} |",
+         f"| Max drawdown | {_fmt(m['max_drawdown_eur'], 0)} € |"]
+    if be is not None:
+        L.append(f"| Break-even slippage against the ID-AEP | {_fmt(be, 1)} €/MWh |")
+    if capped["model"].get("net_eur") is not None:
+        L.append(f"| Net PnL, spread capped at ±{cap} €/MWh | {_fmt(capped['model']['net_eur'], 0, True)} € "
+                 f"(t {_fmt(capped['model'].get('t_daily_hac'), 2)}) |")
+    won = [f"\"{LABEL[b]}\" (t {_fmt(v['t_hac'], 2)})" for b, v in vs.items() if (v.get("t_hac") or 0) > 2]
+    lost = [f"\"{LABEL[b]}\" (t {_fmt(v['t_hac'], 2)})" for b, v in vs.items() if not (v.get("t_hac") or 0) > 2]
+    L += ["", "**Criterion fixed in advance** (daily PnL beats every baseline with HAC t > 2): "
+          + ("**met**." if passed else "**not met**.")
+          + (f" Significantly better than {', '.join(won)};" if won else "")
+          + (f" not significant against {', '.join(lost)}." if lost else "")]
+    notes = []
+    al = st.get("always_long")
+    if al and capped.get("always_long", {}).get("net_eur") is not None:
+        notes.append(f"\"Always long\" makes {_fmt(al['net_eur'], 0, True)} € uncapped and "
+                     f"{_fmt(capped['always_long']['net_eur'], 0, True)} € with the spread capped at ±{cap} €/MWh: mostly "
+                     f"spike premium. With capped spreads the model is ahead, but not significantly "
+                     f"(t {_fmt((vc.get('always_long') or {}).get('t_hac'), 2)}).")
+    nw = rv.get("no_weather")
     if nw:
-        notes.append(f"Without the weather features: {_fmt(nw['net_eur'], 0, True)} €.")
-    if notes:
-        L += ["", " ".join(notes)]
-    L += ["", "Costs, price spikes, months, sensitivity and data checks: [reports/REPORT.md](reports/REPORT.md)."]
+        notes.append(f"The edge comes from the NWP features: without them {_fmt(nw['net_eur'], 0, True)} € "
+                     f"(t {_fmt(nw['t_daily_hac'], 2)}).")
+    if ls and wb is not None:
+        notes.append(f"Asymmetric and concentrated: long {_fmt(ls['long_net_eur'], 0, True)} €, short "
+                     f"{_fmt(ls['short_net_eur'], 0, True)} €; without the 10 best days {_fmt(wb, 0, True)} €.")
+    L += [""] + [f"- {n}" for n in notes]
+    L += ["", "**Assessment:** " + ("Edge significant against all baselines." if passed else
+                                    "A measurable but weak edge, statistically not separable from simple baselines "
+                                    "and dependent on execution quality against the index."), "",
+          f"![Cumulative net PnL, model vs. baselines]({image})", "",
+          *([f"Dashed line: first live signal ({live_start}). From there the black line is the live record "
+             "(actual signals, `live/ledger.csv`), drawn from the backtest's level on that day; all other lines "
+             "are the backtest.", ""] if live_start else []),
+          f"| Strategy | Net € | €/MWh | t (HAC) | Max DD € | Net €, spread capped ±{cap} |",
+          "|---|---:|---:|---:|---:|---:|"]
+    for s in ORDER:
+        v = st.get(s)
+        if v:
+            name = f"**{LABEL[s]}**" if s == "model" else LABEL[s]
+            L.append(f"| {name} | {_fmt(v['net_eur'], 0, True)} | {_fmt(v['eur_per_mwh'], 2, True)} | "
+                     f"{_fmt(v['t_daily_hac'], 2)} | {_fmt(v['max_drawdown_eur'], 0)} | "
+                     f"{_fmt(capped.get(s, {}).get('net_eur'), 0, True)} |")
+    keys = [("main", "**Main model**"),
+            ("with_load", "with DA load forecast as a feature"), ("no_weather", "without NWP features"),
+            ("archive_only", "NWP only at the vintage of the previous-runs archive"),
+            ("fixed_2", "fixed threshold 2 €/MWh instead of selection"), ("start_december", "test start December 2025")]
+    rows = [(label, rv[k]) for k, label in keys if k in rv]
+    single = [r for k, r in rv.items() if k.startswith("single_")]
+    if rows:
+        L += ["", "**Robustness** (excerpt; same splits, same costs):", "",
+              "| Variant | Net € | t (HAC) |", "|---|---:|---:|"]
+        L += [f"| {label} | {_fmt(r['net_eur'], 0, True)} | {_fmt(r['t_daily_hac'], 2)} |" for label, r in rows]
+        if single:
+            n = [r["net_eur"] for r in single]
+            t = [r["t_daily_hac"] for r in single if r["t_daily_hac"] is not None]
+            L.append(f"| Single fit instead of seed mean (seeds 0–4) | {_fmt(min(n), 0, True)} to {_fmt(max(n), 0, True)} | "
+                     f"{_fmt(min(t), 2)} to {_fmt(max(t), 2)} |")
+        L.append(f"\nAll {len(rv)} variants, cost sensitivity, long/short, monthly figures, ex-post regression and "
+                 "data check: [reports/REPORT.md](reports/REPORT.md).")
+    cc = ((ex or {}).get("all_capped") or {}).get("coef", {})
+    parts = [(lbl, cc[k]) for k, lbl in (("err_solar", "solar"), ("err_wind_on", "wind onshore"),
+                                         ("err_wind_off", "wind offshore")) if k in cc]
+    if parts:
+        L += ["", "**Ex post:** 1 GW of positive forecast error (actual minus TSO day-ahead forecast) moves the spread by "
+              + ", ".join(f"{_fmt(c['eur_mwh_per_gw'], 1, True)} €/MWh for {lbl} (t {_fmt(c['t'], 1)})" for lbl, c in parts)
+              + f" (spread capped at ±{_fmt(ex.get('capped_eur_mwh'), 0)} €/MWh, Newey-West)."]
     return "\n".join(L) + "\n"
 
 
@@ -320,9 +355,12 @@ def run(readme: bool = True, title_note: str = "") -> str:
     rob = json.loads(rob_path.read_text()) if rob_path.is_file() else None
     chk_path = rep / "checks.json"
     chk = json.loads(chk_path.read_text()) if chk_path.is_file() else None
-    chart(pd.read_parquet(rep / "backtest.parquet"), rep / "pnl.png", title_note)
-    (rep / "REPORT.md").write_text("# Backtest report (hypothetical)\n\n" + markdown(bt, ex, image="pnl.png", rob=rob, chk=chk))
-    body = readme_markdown(bt, ex, rob, image=f"{rep.as_posix()}/pnl.png")
+    live = live_daily()
+    chart(pd.read_parquet(rep / "backtest.parquet"), rep / "pnl.png", title_note, live=live)
+    (rep / "REPORT.md").write_text("# Backtest report\n\nEvery number in detail. The short version is in the "
+                                   "[README](../README.md).\n\n" + markdown(bt, ex, image="pnl.png", rob=rob, chk=chk))
+    body = readme_markdown(bt, ex, rob, image=f"{rep.as_posix()}/pnl.png",
+                           live_start=str(live.index.min().date()) if len(live) else None)
     if readme:
         update_section(Path(config.README), "RESULTS", body)
     LOG.info("report written to %s", rep / "REPORT.md")

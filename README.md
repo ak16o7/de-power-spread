@@ -1,126 +1,243 @@
 # DE Power Spread
 
-A day-ahead/intraday spread strategy for the German power market (DE-LU), per quarter hour. At
-11:00 on D-1, one hour before the SDAC day-ahead auction closes, a model forecasts the spread
-ID-AEP − day-ahead for each of the 96 quarter hours of D. Where the forecast is large enough,
-the strategy buys (spread expected positive) or sells (expected negative) 10 MW in the auction
-and closes the position intraday, valued at the ID-AEP.
+Systematic day-ahead/intraday spread strategy for DE-LU at quarter-hour resolution. Positions
+are taken per quarter hour in the day-ahead auction (decision at 11:00 D-1, before gate closure
+at 12:00), closed out in continuous intraday trading and valued at the ID-AEP. The signal comes
+only from freely available data, at its core NWP forecasts (ICON-EU, ECMWF IFS). Evaluated
+walk-forward against naive baselines with a success criterion fixed in advance, and since
+October 2026 also as a live track record with public timestamps.
 
-The inputs are free: ICON-EU and ECMWF IFS forecasts, day-ahead prices and the published
-ID-AEP. Walk-forward backtest from January 2026; live since 10 October 2026, with every signal
-committed to this repository before the auction.
+**Hypothesis.** The DA price reflects the expectation at auction time; the ID − DA spread is
+driven mainly by forecast errors for wind and PV (ex-post regression below). The question is
+whether the forecasts available at 11:00 (weather situation, revisions, disagreement between
+ICON and ECMWF) carry systematic information about the sign of the spread that is usable after
+costs.
 
-**Hypothesis.** The day-ahead price reflects the expectation at auction time; the ID − DA spread
-is driven mainly by forecast errors for wind and PV (ex-post regression in the report). The
-question is whether the forecasts available at 11:00 (weather situation, revisions, disagreement
-between ICON and ECMWF) carry systematic information about the sign of the spread that is usable
-after costs.
-
-![Model: backtest, then live](reports/track.png)
-
-The shaded part is the backtest (hypothetical), the rest is the live record from
-[`live/ledger.csv`](live/ledger.csv). Both keep their own numbers; the line only continues so
-the timeline reads in one piece. Redrawn every Sunday.
-
-## Strategy
-
-| | |
-|---|---|
-| Decision time | 11:00 local on D-1; only data published by then is used |
-| Product | DE-LU day-ahead quarter hours of D, 10 MW per traded quarter hour |
-| Entry | price-independent bid in the SDAC auction, filled at the day-ahead price |
-| Exit | close-out in continuous intraday, valued at the ID-AEP: the volume-weighted price of the last trades in the quarter-hour product up to 500 MW, topped up with the hourly product when volume is thin (the index of the reBAP coupling, in substance ID500). A benchmark, not an executable price |
-| Position | sign(ŝ) × 10 MW where \|ŝ\| > θ, else flat; ŝ is the forecast spread, θ the monthly threshold |
-| PnL | side × (ID-AEP − DA) × 2.5 MWh − costs, per quarter hour |
-| Costs | 0.25 €/MWh per leg + 1.0 €/MWh slippage against the ID-AEP = 1.5 €/MWh round trip |
-| Missing ID-AEP | (less than 500 MW traded) booked as a loss of 10 €/MWh |
-| Imbalance | none: the position is always closed before delivery, no exposure to the reBAP |
-| Data guard | no trade on a day without D-1 prices, without spread history, or with weather older than 30 h |
-
-## Model
-
-- **Target:** s = ID-AEP − DA in €/MWh per quarter hour, winsorized at the 1st and 99th
-  percentile of the training window. The winsorizing applies to training only; PnL uses the
-  raw spread.
-- **Estimator:** scikit-learn `HistGradientBoostingRegressor` with squared error, learning rate
-  0.05, at most 300 iterations, 31 leaf nodes, at least 200 samples per leaf, L2 regularization
-  1.0 and scikit-learn's default early stopping (random 10 % holdout). The forecast is the mean
-  of five fits with seeds 0–4; the seed only sets the early-stopping holdout.
-- **Threshold:** θ ∈ {2, 5, 10, 15, 20, 30} €/MWh, every value above the round-trip cost. Each
-  month the model is fitted on the training window without its newest 28 days, θ is the grid
-  value with the highest net PnL on those 28 days (ties go to the larger θ), and then the model
-  is refitted on the whole window.
-- **Walk-forward:** one model and one θ per delivery month. The training window is every
-  quarter hour since 1 Oct 2025 whose ID-AEP was known at the month's first decision time
-  (expanding window, at least 60 days). Backtest and live run the same code; live stores the month's model
-  in [`live/models/`](live/models).
-
-### Features
-
-All features describe the delivery quarter hour, as known at 11:00 on D-1.
-
-| Group | Features |
-|---|---|
-| Weather, per model (ICON-EU, ECMWF IFS) | newest forecast with lead ≥ 24 h, hourly values interpolated to quarter hours: wind capacity factor onshore (mean of 13 points) and offshore (3 points) from hub-height wind via a generic power curve (cut-in 3, rated 12, cut-out 25 m/s); GHI, clear-sky index, 2 m temperature and cloud cover (onshore mean) |
-| Weather revision | change of onshore wind, offshore wind and GHI against the forecast available 24 h earlier |
-| Model disagreement | ECMWF − ICON for onshore wind, offshore wind and GHI |
-| Power proxy | wind onshore, wind offshore and solar MW (capacity factor or GHI × installed capacity), their sum |
-| Day-ahead D-1 | price of the same quarter hour, daily mean, daily standard deviation, price minus daily mean |
-| Spread history | days with a published ID-AEP (D-3 and older): same-quarter-hour mean over 14 and 28 days, last known value, 7-day mean and mean absolute spread |
-| Calendar | quarter hour of the day, weekday, weekend or nationwide holiday, solar elevation |
-
-### Point in time
-
-Every input carries the time it became available; the features use only what was available at
-11:00. A test corrupts or deletes everything published later and checks that the features don't
-change.
-
-| Data | Source | Available |
-|---|---|---|
-| Day-ahead prices DE-LU | ENTSO-E (A44), or Energy-Charts without a key | day d from 13:30 on d−1 |
-| ID-AEP | netztransparenz.de | day d from 00:00 on d+2, so the newest at 11:00 on D-1 is D-3 |
-| ICON-EU, ECMWF IFS at 16 points | [de-power-forecast-data](https://huggingface.co/datasets/akderekaan/de-power-forecast-data) (Open-Meteo) | per value (`available_at`): run time plus the measured publication delay, or a fixed delay of 4.5 h (ICON-EU) and 8.5 h (ECMWF) where none was measured |
-| Installed wind and PV capacity | Energy-Charts | value of month M−2 |
-
-## Backtest
-
-Hypothetical: the model as above, walk-forward on the test months before the first live signal.
-The specification was settled on this period, so the backtest shows how the idea performs, not
-proof that it works. It reads a fixed revision of the weather dataset, and all packages are
-pinned; `python -m dps verify` reruns it and compares every number.
+## Results
 
 <!-- RESULTS:START -->
-2026-01-01 to 2026-10-09, 282 delivery days. Walk-forward: the model is refit at the start of every month on what was known then and trades that month. 10 MW per traded quarter hour, costs 0.25 €/MWh per leg plus 1.0 €/MWh slippage against the ID-AEP.
+Out of sample 2026-01-01 to 2026-12-04 (338 delivery days), walk-forward with monthly refit, 10 MW per traded quarter hour, costs 0.25 €/MWh per leg plus 1.0 €/MWh slippage against the ID-AEP. As of 2026-12-06.
 
-![Cumulative net PnL, backtest](reports/pnl.png)
+| Metric | Model |
+|---|---:|
+| Net PnL | +156,016 € |
+| Net per traded MWh | +4.04 € |
+| Traded volume | 38,655 MWh |
+| t-stat of daily PnL (Newey-West) | 1.99 |
+| Sharpe p.a. (daily PnL) | 2.05 |
+| Max drawdown | -69,591 € |
+| Break-even slippage against the ID-AEP | 5.0 €/MWh |
+| Net PnL, spread capped at ±200 €/MWh | +154,778 € (t 3.32) |
 
-| Strategy | Net PnL € | € per MWh | t-stat | Sharpe | Max drawdown € | Net PnL €, spread capped ±200 |
-|---|---:|---:|---:|---:|---:|---:|
-| **Model** | +133,198 | +3.75 | 1.77 | 2.00 | -58,738 | +139,540 |
-| Always long | +190,570 | +2.82 | 1.38 | 1.90 | -129,624 | +2,295 |
-| Always short | -393,580 | -5.82 | -2.86 | -3.92 | -398,874 | -205,305 |
-| Sign per quarter hour (28 d) | +119,027 | +1.76 | 1.42 | 1.72 | -57,401 | +66,877 |
-| Last known sign | +54,162 | +0.80 | 0.63 | 0.71 | -47,757 | -19,664 |
+**Criterion fixed in advance** (daily PnL beats every baseline with HAC t > 2): **not met**. Significantly better than "Always short" (t 3.33); not significant against "Always long" (t -0.25), "Sign per quarter hour (28 d)" (t 0.64), "Last known sign" (t 0.99).
 
-t-stat and Sharpe from daily PnL. Model minus baseline, daily PnL (Newey-West): always long t -0.39, always short t 3.19, sign per quarter hour (28 d) t 0.17, last known sign t 0.75. Criterion fixed in advance, beat every baseline with t > 2: **not met**.
+- "Always long" makes +196,159 € uncapped and +10,323 € with the spread capped at ±200 €/MWh: mostly spike premium. With capped spreads the model is ahead, but not significantly (t 1.23).
+- The edge comes from the NWP features: without them -45,139 € (t -0.70).
+- Asymmetric and concentrated: long +152,066 €, short +3,950 €; without the 10 best days +5,512 €.
 
-The best day (2026-09-01) alone brings +24,765 €; without the 10 best days -3,170 € remain. With the spread capped at ±200 €/MWh, so that single spikes can't decide it, the model makes +139,540 € (t 3.25). Without the weather features: -62,349 €.
+**Assessment:** A measurable but weak edge, statistically not separable from simple baselines and dependent on execution quality against the index.
 
-Costs, price spikes, months, sensitivity and data checks: [reports/REPORT.md](reports/REPORT.md).
+![Cumulative net PnL, model vs. baselines](reports/pnl.png)
+
+Dashed line: first live signal (2026-10-10). From there the black line is the live record (actual signals, `live/ledger.csv`), drawn from the backtest's level on that day; all other lines are the backtest.
+
+| Strategy | Net € | €/MWh | t (HAC) | Max DD € | Net €, spread capped ±200 |
+|---|---:|---:|---:|---:|---:|
+| **Model** | +156,016 | +4.04 | 1.99 | -69,591 | +154,778 |
+| Always long | +196,159 | +2.42 | 1.30 | -129,624 | +10,323 |
+| Always short | -439,519 | -5.42 | -2.92 | -490,198 | -253,683 |
+| Sign per quarter hour (28 d) | +101,044 | +1.25 | 1.12 | -57,401 | +38,529 |
+| Last known sign | +39,512 | +0.49 | 0.43 | -66,427 | -31,676 |
+
+**Robustness** (excerpt; same splits, same costs):
+
+| Variant | Net € | t (HAC) |
+|---|---:|---:|
+| **Main model** | +156,016 | 1.99 |
+| with DA load forecast as a feature | +170,670 | 2.22 |
+| without NWP features | -45,139 | -0.70 |
+| NWP only at the vintage of the previous-runs archive | +135,880 | 1.73 |
+| fixed threshold 2 €/MWh instead of selection | +34,947 | 0.28 |
+| test start December 2025 | +134,315 | 1.67 |
+| Single fit instead of seed mean (seeds 0–4) | +35,233 to +145,396 | 0.45 to 1.90 |
+
+All 26 variants, cost sensitivity, long/short, monthly figures, ex-post regression and data check: [reports/REPORT.md](reports/REPORT.md).
+
+**Ex post:** 1 GW of positive forecast error (actual minus TSO day-ahead forecast) moves the spread by -8.2 €/MWh for solar (t -14.1), -5.2 €/MWh for wind onshore (t -6.6), -6.0 €/MWh for wind offshore (t -5.6) (spread capped at ±200 €/MWh, Newey-West).
 
 <!-- RESULTS:END -->
 
+## Setup
+
+### Trade and PnL
+
+- **Entry:** price-independent bid in the SDAC auction, 10 MW per quarter hour, long (buy) or
+  short (sell). 15-minute MTU since 1 October 2025; that is where the history starts.
+- **Exit:** close-out in continuous intraday before delivery, valued at the ID-AEP. The ID-AEP
+  is the volume-weighted price of the last trades in the quarter-hour product up to 500 MW,
+  topped up with the hourly product when volume is too thin, i.e. the index used for the reBAP
+  coupling (in substance ID500).
+- **PnL per quarter hour:** position × (ID-AEP − DA) × 2.5 MWh, minus 0.25 €/MWh per leg and
+  1 €/MWh slippage against the index. If the ID-AEP is missing (below 500 MW volume), a loss of
+  10 €/MWh is booked instead of dropping the position.
+- **No imbalance exposure:** the balancing group is always balanced before delivery; there is
+  no speculation on the reBAP.
+- **Critical assumption:** execution at the index plus slippage. The ID-AEP is not tradable;
+  real fills depend on timing, order book depth and the bid-ask spread. The break-even slippage
+  in the results shows how much execution loss against the index the edge can take. Intraday
+  tick data (EPEX) would replace the assumption; only the index is freely available.
+
+### Information at 11:00 D-1
+
+| Data | Source | Used from |
+|---|---|---|
+| DA prices DE-LU per quarter hour | ENTSO-E A44, without a key SMARD via Energy-Charts | 13:30 on the day before delivery; as a feature, the D-1 curve |
+| ID-AEP per quarter hour | netztransparenz.de (WebAPI or CSV download) | 00:00 on D+2 (conservative, observed: D+1); the latest label at decision time is D-3 |
+| NWP ICON-EU and ECMWF IFS at 16 points (hub-height wind, GHI, temperature, cloud cover) | [de-power-forecast-data](https://huggingface.co/datasets/akderekaan/de-power-forecast-data) (Open-Meteo) | per `available_at`, lead ≥ 24 h only; previous-runs archive up to 30 Sep 2026, complete runs from 10 Jun 2026 |
+| Installed wind and PV capacity | Energy-Charts | month M−2 |
+| Actual generation (A75), TSO DA forecast wind/PV (A69, 18:00 D-1) | ENTSO-E via the dataset | ex post only, never as a feature |
+| Load and DA load forecast (A65) | ENTSO-E, without a key Energy-Charts | ex post only; not a feature, because publication and revision times can't be verified |
+
+### Features
+
+- **NWP per model:** capacity factor proxy onshore and offshore (generic power curve), GHI,
+  clear-sky index, temperature, cloud cover; revision against the state 24 h earlier;
+  disagreement ECMWF − ICON.
+- **Power proxy:** wind and PV MW from capacity factor or GHI and installed capacity.
+- **DA curve D-1:** price of the quarter hour, daily mean, standard deviation, shape.
+- **Spread history** (published days only): slot mean over 14 and 28 days, last known slot,
+  7-day mean and mean absolute value.
+- **Calendar:** quarter hour, weekday, weekend or nationwide holiday, sun position.
+
+### Model and decision rule
+
+- **Model:** HistGradientBoostingRegressor on the spread, training target winsorized at the
+  1st/99th percentile, fixed hyperparameters. The forecast is the mean of five seeds. The seed
+  only drives the early-stopping holdout, but single fits still scatter a lot (robustness).
+- **Signal:** position = sign of the forecast if |forecast| exceeds the threshold. The threshold
+  comes from {2, 5, 10, 15, 20, 30} €/MWh, so it is never below the round-trip cost of
+  1.5 €/MWh, and is chosen monthly on the last 28 labelled days with a model that has not seen
+  those days.
+- **Walk-forward:** monthly refit; labels only as far as they were published at the decision for
+  the month's first delivery day. The first test month with at least 60 labelled days is
+  January 2026. Live works the same way: the first signal of a delivery month fits model and
+  threshold and stores both in `live/models/YYYY-MM.pkl.gz` (with data state, code commit and
+  threshold in the `.json` next to it); every later signal of the month loads exactly that
+  object.
+- **Data guard:** no trading without D-1 DA prices, spread history and both NWP models, or if
+  the latest forecast is older than 30 h. Identical in backtest and live.
+
+## Validation
+
+- **Baselines:**
+
+  | Baseline | Rule |
+  |---|---|
+  | Always long / always short | the same direction every quarter hour |
+  | Sign per quarter hour (28 d) | sign of the mean spread in the same slot over the last 28 known days |
+  | Last known sign | sign of the spread in the same slot on the latest known day (D-3) |
+
+- **Success criterion,** fixed since the first commit: the model beats every baseline in daily
+  PnL with HAC t > 2 (Newey-West, 5 lags).
+- **Lookahead test:** all data published after the decision is corrupted: DA from the delivery
+  day on, ID-AEP from D-2 on, load forecasts for later days, capacity months not yet usable,
+  NWP of all vintages and variables. The features must stay identical. The day of the clock
+  change (100 quarter hours) and an early live decision are checked too. A mutation test shows
+  that the test catches planted bugs.
+- **NWP timestamps verified against the data:** archive values can be matched exactly to
+  individual model runs; none comes from a run with a shorter lead than stated. The measured
+  publication times of the runs recorded live are below the bounds used.
+- **Robustness:** every variant tested on the same splits: threshold rules, sizing, loss,
+  regularization, bagging, a two-stage model on the TSO forecast errors, feature ablations, NWP
+  vintage, test start, seeds. All of it in [reports/REPORT.md](reports/REPORT.md).
+- **Reproducibility:** `reports/backtest.json` records the code commit, the dataset revision and
+  the state of the data cache.
+
+### Changes after the first backtest
+
+1. **DA load forecast removed as a feature.** Its timestamp can't be verified, and its
+   contribution can't be measured.
+2. **Seed mean instead of a single fit.** In the October 2026 backtest a single fit scattered
+   between about +45k € and +176k € across seeds.
+3. **Threshold never below costs** (since 9 October 2026). Before, the grid contained 0 €/MWh; in
+   three test months that meant trading every quarter hour, even on forecasts of a few cents and
+   so an expected margin below costs. Effect at the time: about 8 % less volume, higher margin
+   per MWh, PnL practically unchanged.
+4. **Bug fix:** installed capacity was looked up by UTC month instead of local delivery month.
+5. **One model per month live** (from delivery month December 2026). Until 30 Nov 2026 every live
+   signal refitted model and threshold: with the month's training window, but on the latest data
+   state each time. Data revisions alone could shift them mid-month; on 3 Nov 2026 the threshold
+   jumped from 20 to 30 €/MWh with the same 394 training days. That contradicted the documented
+   rule. Backtest and rule stay as they are; only the implementation now follows the rule. A
+   one-off comparison on a pinned data state (`c91a7e43`, 1 Jan – 22 Nov 2026) shows that the
+   refit cadence does not drive the PnL: monthly refit +134.6k €, weekly +99.8k €, daily with
+   all labels known at the time +134.2k € (daily minus monthly −1 € per day, t = −0.01). The
+   threshold is sensitive, though: with a daily refit it changes on 144 of 326 days.
+6. **Live signal only after 11:00** (from December 2026). Until then the signal ran at 10:47 on
+   the data as of 10:47, while the backtest uses everything published by 11:00. In winter the
+   06 UTC ICON-EU run falls in between: published around 10:30, but in the dataset only with the
+   recorder's next upload, usually between 10:35 and 10:55. Live therefore had it on 12 of 35
+   days from 26 Oct to 29 Nov 2026, the backtest on practically all of them. The signal window
+   now opens at 11:10 (on the days checked, the upload with the 11:00 state arrived between 11:04
+   and 11:10) and the information cut-off stays at 11:00, so live sees the same as the backtest.
+   Model and backtest do not change. According to the backtest the run isn't worth much (without
+   it −5.2k € on those 35 days, t = −0.6); the point is that live and backtest match. A later
+   start doesn't help if a run is missing entirely: for delivery days 2 and 3 Dec 2026 the 00,
+   03 and 06 UTC ICON runs were missing, and the signal used the 21 UTC run from the evening
+   before. Since then every signal notes when a run is missing that is certainly out by 11:00
+   (ICON-EU 03 UTC, ECMWF 00 UTC); the live block lists those days. Trading goes ahead anyway,
+   as in the backtest.
+
+Points 1–4 came up while checking the test results, points 5 and 6 in live operation; all of
+them are justified independently of the PnL. No further model changes are planned; from here on
+the live track record decides.
+
+At year end the obvious weak spots were run as variants: separate rules for long and short,
+calibration, more weight on recent days, shorter training windows, a daily bias correction, a
+target without winsorizing. On the same splits no variant beats the main model beyond noise, and
+several are clearly worse. Details in
+[research/2026-12-review](research/2026-12-review/README.md).
+
+## Limitations
+
+- **Execution:** index instead of fills. The break-even slippage is the number that matters.
+  Whether it is achievable can only be answered with order book data.
+- **Sample:** a good nine months out of sample, one seasonal cycle, fat tails. A t around 2 is
+  not very solid.
+- **Profile:** the edge leans long and depends on a few spike days.
+- **NWP vintage not homogeneous:** from mid-June 2026 there are complete runs with fresher
+  forecasts, since October only those. The variant that cuts this back to the archive vintage is
+  close to the main result.
+- **A signal, not a trading system:** the setup tests whether an edge exists. For trading it
+  lacks a calibration of the forecast to the expected spread (on average only about a quarter of
+  the forecast deviation materializes), position sizing by expected value and risk, limits, and
+  explicit handling of tail risk, e.g. via quantile forecasts. Deliberately not added: tuning
+  any of these knobs on the same nine months would be fitting to the test period.
+- **Smaller points:** installed capacity is today's data state (late registrations are small).
+  Only nationwide holidays are used. Market impact is not modelled (10 MW against a 500 MW
+  index). There is no portfolio context and no intraday auctions (IDA).
+
 ## Live track record
 
-Every day at 11:15 (backup 11:30) an external scheduler starts the `Live` GitHub Action. It
-computes the positions for D+1 with the month's stored model and the newest data published by
-11:00, and commits [`signals/YYYY-MM-DD.csv`](signals) (side, size and forecast per quarter
-hour) with a JSON file holding the threshold, the data revisions and the model file. The push
-time proves the signal existed before gate closure; a signal finished after 11:50 is not
-counted. Once the ID-AEP is published (18:30 run), the signal is settled with the backtest's PnL
-function into [`live/ledger.csv`](live/ledger.csv). Until 30 November 2026 every live signal
-refit the model, and until 7 December it ran at 10:47; since then live uses one model per month
-and an information cut-off at 11:00, as the backtest does.
+- **Process:** every day at 11:15 an external scheduler (https://cron-job.org/) starts the GitHub
+  Action via the API (11:30 as a backup, 18:30 for settlement). The information cut-off is
+  11:00; the signal only runs afterwards so that everything published by 11:00 is in the dataset
+  (change 6). The action creates the positions for D+1 and commits them to `signals/`. Push time
+  and run log show that the signal existed before gate closure. GitHub's own cron is only a
+  fallback: it starts scheduled runs on a best-effort basis and did not start a single one inside
+  the window from 9 to 11 Oct 2026.
+- **Same procedure as the backtest:** same monthly model, same threshold rule, same availability
+  filter, same data guard; a test checks they match. Since December 2026 the monthly model is a
+  single stored object live as well (change 5); before, it was refitted for every signal. A
+  signal finished after 11:50 is flagged and not counted.
+- **Settlement:** after the ID-AEP is published, with the same PnL function
+  (`live/ledger.csv`). This is the only test on data nobody knew when the model was fixed.
+- **Gaps:** a delivery day without a signal is listed below and doesn't silently go missing.
+  There is none for 11 and 12 Oct 2026, because the workflow still depended on GitHub's cron
+  alone at the time (which caused failures).
+- **Rule state:** the first signal (delivery day 10 Oct 2026) was still made with threshold 0 and
+  trades all 96 quarter hours; it counts under the rule that applied when it was created. From
+  the next signal on, the cost floor applies.
 
 <!-- LIVE:START -->
 60 days settled (2026-10-10 to 2026-12-10): net +209,933 € on 6,495 MWh (+32.32 €/MWh). Days in profit: 21 of 60. t (HAC): 1.09. Max drawdown: -15,778 €. Without the best day (2026-12-07, +207,152 €): +2,781 €.
@@ -148,34 +265,29 @@ Waiting for ID-AEP: 2026-12-11, 2026-12-12
 
 <!-- LIVE:END -->
 
-## Limitations
-
-- **The ID-AEP is not a price you can trade at.** Real execution in the last hours before
-  delivery depends on timing and order book depth. The break-even slippage in the report shows
-  how much the strategy can give up before the profit is gone.
-- **A few price spikes decide the result.** Most quarter hours earn little; the PnL comes from a
-  handful of days, in the backtest and live.
-- **Small numerical differences matter.** Positions near the threshold flip with tiny changes
-  (another package version, another seed) and move the backtest by tens of thousands of euros.
-  Packages are pinned; the sensitivity table in the report shows the spread across seeds.
-- **10 MW is assumed to move no price.**
-
-## Reproduce
+## Reproduction
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 
-python -m pytest                  # tests, including the lookahead test
-python -m dps fetch --full        # prices since 2025-10-01 (free sources without API keys)
-python -m dps run --robustness    # backtest, sensitivity, ex-post regression, data check, report
-python -m dps verify              # rerun the backtest and compare every number
-python -m dps track               # backtest-then-live chart
+python -m pytest                  # tests incl. the lookahead test
+python -m dps demo                # full pipeline on synthetic data
+
+python -m dps fetch --full        # data since 2025-10-01 (without API keys via free sources)
+python -m dps run                 # ex-post regression, backtest, report, README
+python -m dps run --robustness    # plus all variants and the data check (about 1 h)
 ```
 
-All assumptions are in [`dps/config.py`](dps/config.py). Workflows: `Live` (signal and
-settlement), `Backtest` (Sundays: reproduction check and chart), `CI`. Optional secrets:
-`ENTSOE_API_KEY`, `NTP_CLIENT_ID`, `NTP_CLIENT_SECRET`.
+- **Operations:** workflows in `.github/workflows`, started from outside via the
+  `workflow_dispatch` API: `Live` (signal 11:15, backup 11:30, settlement 18:30; live block in the
+  README refreshed daily), `Backtest` (Sundays 07:00 everything from scratch, results block in
+  the README); plus `CI`. Optional secrets `ENTSOE_API_KEY`, `NTP_CLIENT_ID` and
+  `NTP_CLIENT_SECRET` for the official APIs.
+- **Code:** all assumptions in `dps/config.py`; the live monthly models in `live/models/`;
+  features strictly by availability in `features.py`; the PnL function for backtest and live in
+  `trading.py`; plus `model.py`, `backtest.py`, `robustness.py`, `checks.py`, `live.py` and
+  `report.py`.
 
-Code: MIT. Data: ENTSO-E, netztransparenz.de, Open-Meteo/DWD/ECMWF, Energy-Charts; their terms
-of use apply. Not investment advice.
+Code: MIT. Data: ENTSO-E Transparency Platform, netztransparenz.de, Open-Meteo/DWD/ECMWF,
+Energy-Charts; their terms of use apply. Not investment advice.

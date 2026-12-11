@@ -78,7 +78,6 @@ def weather_vintage(model: str, start: date, end: date) -> dict:
 
 
 def run(start: date | None = None, end: date | None = None) -> dict:
-    config.HF_REVISION = config.BACKTEST_HF_REVISION     # same data as the backtest
     start = start or config.START
     end = end or now().date()
     res = {"generated_at": now().isoformat(), "weather": [weather_vintage(m, start, end) for m in config.WEATHER_MODELS],
@@ -112,8 +111,9 @@ def markdown(res: dict | None) -> str:
                           f"the archive assumes {_fmt(d['assumed_for_archive'], 1)} h)")
     L.append("\nAn archive value counts as matched if, in every variable both kinds of data have, it equals "
              "exactly one complete run. \"Fresher than stated\" counts values from a run with a shorter lead than "
-             "stated. Most complete runs in the overlap are backfilled ones; the runs recorded live also provide the "
-             "measured publication time.")
+             "stated. The comparison is almost only against backfilled runs, because the archive ends shortly "
+             "after the live recording begins. The runs recorded live provide the measured publication time "
+             "instead.")
     if delays:
         L.append("Measured: " + "; ".join(delays) + ".")
     return "\n".join(L) + "\n"

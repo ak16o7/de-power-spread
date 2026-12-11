@@ -198,7 +198,7 @@ def test_robustness_main_row_equals_backtest(planted):
     assert rows["main"]["t_daily_hac"] == bt["strategies"]["model"]["t_daily_hac"]
     assert rows["no_weather"]["net_eur"] < rows["main"]["net_eur"]   # the planted signal lives in the weather
     md = robustness.markdown(rob)
-    assert "The model as backtested" in md and "Without weather" in md and "nan" not in md.lower()
+    assert "main model" in md and "without weather" in md and "nan" not in md.lower()
 
 
 def test_weather_gaps_note_missing_runs():
