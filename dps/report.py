@@ -74,7 +74,8 @@ def chart(results: pd.DataFrame, out: Path, title_note: str = "") -> None:
     plt.close(fig)
 
 
-def track_chart(bt_daily: pd.Series, ledger: pd.DataFrame, out: Path, live_start, bt: dict | None = None) -> dict:
+def track_chart(bt_daily: pd.Series, ledger: pd.DataFrame, out: Path, live_start, bt: dict | None = None,
+                title: str = "Model: backtest, then live") -> dict:
     """One time axis: the backtest's cumulative PnL up to the day before the live start, then the
     live record from the ledger. The two halves keep their own numbers; the line only continues so
     the timeline reads in one piece. Returns the numbers printed on the chart."""
@@ -136,7 +137,7 @@ def track_chart(bt_daily: pd.Series, ledger: pd.DataFrame, out: Path, live_start
     for t in leg.get_texts():
         t.set_color(INK)
     ax.set_ylabel("Cumulative net PnL, k€", color=INK2, fontsize=9)
-    ax.set_title("Model: backtest, then live", loc="left", color=INK, fontsize=11)
+    ax.set_title(title, loc="left", color=INK, fontsize=11)
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=150, facecolor=SURFACE)
     plt.close(fig)
