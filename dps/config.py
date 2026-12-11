@@ -11,6 +11,11 @@ from datetime import date
 # Day-ahead runs in quarter hours since delivery day 2025-10-01. One regime, so the
 # backtest starts there. Earlier data (hourly day-ahead) is a different market.
 START = date.fromisoformat(os.environ.get("DPS_START", "2025-10-01"))
+# The backtest is hypothetical and ends the day before the first live signal; from then on the
+# live track record is the result. It reads one fixed dataset revision so it stays reproducible.
+LIVE_START = date(2026, 10, 10)    # first delivery day with a live signal
+BACKTEST_HF_REVISION = (os.environ.get("DPS_HF_REVISION", "").strip()
+                        or "26ab8421347f4c0e312d195ebfb7e52f2a2c1384")
 
 # --------------------------------------------------------------------------- decision
 ISSUE_HOUR = 11            # local time on D-1; the day-ahead auction closes at 12:00
@@ -62,8 +67,8 @@ MODEL_SEEDS = (0, 1, 2, 3, 4)
 
 # --------------------------------------------------------------------------- weather
 HF_DATASET = os.environ.get("DPS_HF_DATASET", "akderekaan/de-power-forecast-data")
-# Dataset revision (commit hash). Empty: the newest one. Every backtest records the
-# revision it read, so a result can be rebuilt from exactly the same data.
+# Dataset revision (commit hash) for live. Empty: the newest one. The backtest uses
+# BACKTEST_HF_REVISION; every report records the revision it read.
 HF_REVISION = os.environ.get("DPS_HF_REVISION", "").strip() or None
 WEATHER_MODELS = ("icon_eu", "ecmwf_ifs")
 # Only forecasts made at least this long before their valid time. Two kinds of data:
