@@ -8,6 +8,7 @@
   checks     are the weather time stamps true? archive vs. recorded runs -> reports/checks.json
   run        explain + backtest (+ robustness with --robustness) + report
   verify     rerun the frozen backtest; fails if any number differs from reports/backtest.json
+  track      chart of the backtest followed by the live record -> reports/track.png
   status     live: is a signal due now? (exists / too early / too late / due)
   signal     live: tomorrow's positions -> signals/YYYY-MM-DD.csv (11:10-11:50 local)
   settle     live: book signals whose ID-AEP is out -> live/ledger.csv, README
@@ -71,6 +72,7 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--only", nargs="*", help="variant keys")
     sub.add_parser("report")
     sub.add_parser("verify")
+    sub.add_parser("track")
     sub.add_parser("checks")
     st = sub.add_parser("status")
     st.add_argument("--github-output", action="store_true", help="append due=true|false to $GITHUB_OUTPUT")
@@ -108,6 +110,9 @@ def main(argv: list[str] | None = None) -> int:
         diff = backtest.verify()
         print("\n".join(diff) if diff else "backtest reproduced: every number matches reports/backtest.json")
         return 1 if diff else 0
+    if a.cmd == "track":
+        from . import report
+        print(report.track())
     if a.cmd == "status":
         from . import live
         st = live.status()

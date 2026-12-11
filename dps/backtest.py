@@ -241,11 +241,19 @@ def run(start: date | None = None, end: date | None = None) -> dict:
     rep = Path(config.REPORTS_DIR)
     rep.mkdir(parents=True, exist_ok=True)
     res.assign(day=res["day"].astype(str)).to_parquet(rep / "backtest.parquet", index=False)
+    daily_table(res).to_csv(rep / "daily.csv", float_format="%.2f")
     (rep / "backtest.json").write_text(json.dumps(out, indent=1, default=str))
     for s, v in out["strategies"].items():
         LOG.info("%-16s net %10.0f EUR  %6s EUR/MWh  t %5s  maxDD %8.0f", s, v["net_eur"], v["eur_per_mwh"],
                  v["t_daily_hac"], v["max_drawdown_eur"])
     return out
+
+
+def daily_table(res: pd.DataFrame) -> pd.DataFrame:
+    """Net PnL per test day and strategy (EUR); the backtest half of the track-record chart."""
+    t = res.assign(day=res["day"].astype(str)).pivot_table(index="day", columns="strategy", values="net",
+                                                           aggfunc="sum").fillna(0.0)
+    return t[[c for c in ("model", "always_long", "always_short", "slot_sign_28d", "last_known_sign") if c in t]]
 
 
 def _numbers(d, path=""):

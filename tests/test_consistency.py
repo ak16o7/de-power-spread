@@ -50,3 +50,15 @@ def test_backtest_never_runs_into_the_live_period(monkeypatch):
     start, end = backtest.frozen_window()
     assert start == config.START and end <= config.LIVE_START
     assert config.HF_REVISION == config.BACKTEST_HF_REVISION
+
+
+def test_track_chart_keeps_backtest_and_live_apart(tmp_path):
+    days = pd.date_range("2026-09-01", "2026-10-15", freq="D").strftime("%Y-%m-%d")
+    bt_daily = pd.Series(100.0, index=days)                      # backtest also runs past the live start
+    ledger = pd.DataFrame({"day": ["2026-10-10", "2026-10-11", "2026-10-12"], "late": [False, True, False],
+                           "net_eur": [50.0, 999.0, 5000.0]})
+    nums = report.track_chart(bt_daily, ledger, tmp_path / "track.png", "2026-10-10")
+    assert (tmp_path / "track.png").stat().st_size > 10_000
+    assert nums["backtest_to"] == "2026-10-09" and nums["backtest_net"] == 100.0 * 39
+    assert nums["live_net"] == 5050.0 and nums["live_days"] == 2              # the late day never counts
+    assert nums["best_day"] == "2026-10-12" and nums["live_without_best"] == 50.0

@@ -74,6 +74,85 @@ def chart(results: pd.DataFrame, out: Path, title_note: str = "") -> None:
     plt.close(fig)
 
 
+def track_chart(bt_daily: pd.Series, ledger: pd.DataFrame, out: Path, live_start, bt: dict | None = None) -> dict:
+    """One time axis: the backtest's cumulative PnL up to the day before the live start, then the
+    live record from the ledger. The two halves keep their own numbers; the line only continues so
+    the timeline reads in one piece. Returns the numbers printed on the chart."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.dates
+    import matplotlib.pyplot as plt
+    from . import metrics
+    live_start = pd.Timestamp(live_start)
+    b = bt_daily.copy()
+    b.index = pd.to_datetime(b.index.astype(str))
+    b = b[b.index < live_start]
+    counted = ledger[~ledger["late"].astype(bool)] if len(ledger) else ledger
+    lv = (counted.assign(day=pd.to_datetime(counted["day"].astype(str))).groupby("day")["net_eur"].sum()
+          if len(counted) else pd.Series(dtype="float64"))
+    if len(lv):
+        lv = lv.reindex(pd.date_range(live_start, lv.index.max(), freq="D"), fill_value=0.0)
+    b_cum = b.cumsum() / 1000
+    base = float(b_cum.iloc[-1]) if len(b_cum) else 0.0
+    l_cum = base + lv.cumsum() / 1000
+    nums = {"backtest_net": float(b.sum()), "backtest_t": (bt or {}).get("strategies", {}).get("model", {}).get("t_daily_hac"),
+            "backtest_from": str(b.index.min().date()) if len(b) else None,
+            "backtest_to": str(b.index.max().date()) if len(b) else None,
+            "live_net": float(counted["net_eur"].sum()) if len(counted) else 0.0,
+            "live_days": int(len(counted)),
+            "live_t": metrics.hac_t(counted["net_eur"].to_numpy(dtype="float64")) if len(counted) > 2 else None,
+            "live_to": str(lv.index.max().date()) if len(lv) else None}
+    if len(counted):
+        dd = counted.set_index(counted["day"].astype(str))["net_eur"]
+        nums.update(best_day=str(dd.idxmax()), best_net=float(dd.max()), live_without_best=float(dd.sum() - dd.max()))
+
+    fig, ax = plt.subplots(figsize=(9, 4.8), facecolor=SURFACE, constrained_layout=True)
+    ax.set_facecolor(SURFACE)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_color(GRID)
+    ax.tick_params(colors=INK2, labelsize=8.5)
+    ax.grid(axis="y", color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+    t_b = f", t {_fmt(nums['backtest_t'], 2)}" if nums["backtest_t"] is not None else ""
+    if len(b_cum):
+        ax.axvspan(b_cum.index.min(), live_start, color="#efeeea", zorder=0)
+        ax.plot(b_cum.index, b_cum.to_numpy(), color="#8fb3e3", linewidth=2.0, zorder=2,
+                label=f"Backtest (hypothetical), {b_cum.index.min():%-d %b} – {b_cum.index.max():%-d %b %Y}: "
+                      f"{_fmt(nums['backtest_net'] / 1000, 1, True)} k€{t_b}")
+    if len(l_cum):
+        t_l = f", t {_fmt(nums['live_t'], 2)}" if nums["live_t"] is not None else ""
+        best = (f"; without {pd.Timestamp(nums['best_day']):%-d %b}: {_fmt(nums['live_without_best'] / 1000, 1, True)} k€"
+                if "best_day" in nums else "")
+        x = [live_start - pd.Timedelta(days=1), *l_cum.index]
+        ax.plot(x, [base, *l_cum.to_numpy()], color=COLOR["model"], linewidth=2.2, zorder=3,
+                label=f"Live since {live_start:%-d %b %Y}: {_fmt(nums['live_net'] / 1000, 1, True)} k€ in "
+                      f"{nums['live_days']} days{t_l}{best}")
+    ax.axvline(live_start, color=INK2, linewidth=0.9, linestyle="--", zorder=1)
+    ax.axhline(0, color=INK2, linewidth=0.8)
+    ax.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%b %y"))
+    leg = ax.legend(loc="upper left", frameon=False, fontsize=8.5)
+    for t in leg.get_texts():
+        t.set_color(INK)
+    ax.set_ylabel("Cumulative net PnL, k€", color=INK2, fontsize=9)
+    ax.set_title("Model: backtest, then live", loc="left", color=INK, fontsize=11)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, dpi=150, facecolor=SURFACE)
+    plt.close(fig)
+    return nums
+
+
+def track(out: Path | None = None) -> dict:
+    """Redraw reports/track.png from reports/daily.csv (frozen backtest) and live/ledger.csv."""
+    rep = Path(config.REPORTS_DIR)
+    daily = pd.read_csv(rep / "daily.csv", index_col="day")["model"]
+    lp = Path(config.LIVE_DIR) / "ledger.csv"
+    ledger = pd.read_csv(lp, dtype={"day": str}) if lp.is_file() else pd.DataFrame(columns=["day", "late", "net_eur"])
+    bt = json.loads((rep / "backtest.json").read_text())
+    return track_chart(daily, ledger, out or rep / "track.png", config.LIVE_START, bt)
+
+
 def _best_day(bt: dict, s: str = "model") -> dict | None:
     """{"day", "net_eur"} of the strategy's best test day, if the backtest recorded it."""
     return ((bt.get("spike_sensitivity") or {}).get(s) or {}).get("best_day")
