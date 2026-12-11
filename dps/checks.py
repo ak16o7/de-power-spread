@@ -91,29 +91,29 @@ def run(start: date | None = None, end: date | None = None) -> dict:
 
 def markdown(res: dict | None) -> str:
     if not res:
-        return "_Datenprüfung noch nicht gerechnet (`python -m dps checks`)._\n"
+        return "_Data check not computed yet (`python -m dps checks`)._\n"
     from .report import _fmt
-    L = ["| Wettermodell | Gültigkeitszeiten | Archivwert | Werte geprüft | genau einem Lauf zuzuordnen | "
-         "Vorlauf dieses Laufs (min / Median / max) | frischer als behauptet |",
+    L = ["| Weather model | Valid times | Archive value | Values checked | matched to exactly one run | "
+         "Lead of that run (min / median / max) | fresher than stated |",
          "|---|---|---|---:|---:|---:|---:|"]
     delays = []
     for w in res.get("weather", []):
         ov = w.get("overlap") or ["", ""]
-        span = f"{str(ov[0])[:10]} bis {str(ov[1])[:10]}"
+        span = f"{str(ov[0])[:10]} to {str(ov[1])[:10]}"
         for ld, v in (w.get("lead_days") or {}).items():
             lh = v.get("lead_h") or {}
-            L.append(f"| {w['model']} | {span} | Tag {ld} (behauptet ≥ {24 * int(ld)} h) | {_fmt(v['pairs'])} | "
+            L.append(f"| {w['model']} | {span} | day {ld} (stated ≥ {24 * int(ld)} h) | {_fmt(v['pairs'])} | "
                      f"{_fmt(v['identified'])} | {lh.get('min', '–')} / {lh.get('median', '–')} / {lh.get('max', '–')} h | "
                      f"{v['fresher_than_claimed']} |")
         d = w.get("live_publication_delay_h")
         if d:
-            delays.append(f"{w['model']} {_fmt(d['min'], 1)} bis {_fmt(d['max'], 1)} h nach Laufstart ({d['runs']} Läufe; "
-                          f"das Archiv setzt {_fmt(d['assumed_for_archive'], 1)} h an)")
-    L.append("\nEin Archivwert gilt als zugeordnet, wenn er in allen Variablen, die beide Datenarten haben, exakt "
-             "einem einzigen vollständigen Lauf gleicht. „Frischer als behauptet“ zählt Werte aus einem Lauf mit "
-             "kürzerem Vorlauf als angegeben. Verglichen wird fast nur mit nachgeladenen Läufen, denn das Archiv "
-             "endet, kurz nachdem der Live-Mitschnitt beginnt. Die live mitgeschnittenen Läufe liefern dafür die "
-             "gemessene Veröffentlichungszeit.")
+            delays.append(f"{w['model']} {_fmt(d['min'], 1)} to {_fmt(d['max'], 1)} h after run start ({d['runs']} runs; "
+                          f"the archive assumes {_fmt(d['assumed_for_archive'], 1)} h)")
+    L.append("\nAn archive value counts as matched if, in every variable both kinds of data have, it equals "
+             "exactly one complete run. \"Fresher than stated\" counts values from a run with a shorter lead than "
+             "stated. The comparison is almost only against backfilled runs, because the archive ends shortly "
+             "after the live recording begins. The runs recorded live provide the measured publication time "
+             "instead.")
     if delays:
-        L.append("Gemessen: " + "; ".join(delays) + ".")
+        L.append("Measured: " + "; ".join(delays) + ".")
     return "\n".join(L) + "\n"

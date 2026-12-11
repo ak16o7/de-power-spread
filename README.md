@@ -16,52 +16,52 @@ costs.
 ## Results
 
 <!-- RESULTS:START -->
-Out-of-sample 2026-01-01 bis 2026-12-04 (338 Liefertage), Walk-forward mit monatlichem Refit, 10 MW je gehandelter Viertelstunde, Kosten 0,25 €/MWh je Leg plus 1,0 €/MWh Slippage gegen ID-AEP. Stand 2026-12-06.
+Out of sample 2026-01-01 to 2026-12-04 (338 delivery days), walk-forward with monthly refit, 10 MW per traded quarter hour, costs 0.25 €/MWh per leg plus 1.0 €/MWh slippage against the ID-AEP. As of 2026-12-06.
 
-| Kennzahl | Modell |
+| Metric | Model |
 |---|---:|
-| Netto-PnL | +156 016 € |
-| Netto je gehandelter MWh | +4,04 € |
-| Gehandeltes Volumen | 38 655 MWh |
-| t-Wert Tages-PnL (Newey-West) | 1,99 |
-| Sharpe p. a. (Tages-PnL) | 2,05 |
-| Max. Drawdown | -69 591 € |
-| Break-even-Slippage gegen ID-AEP | 5,0 €/MWh |
-| Netto-PnL, Spread auf ±200 €/MWh gekappt | +154 778 € (t 3,32) |
+| Net PnL | +156,016 € |
+| Net per traded MWh | +4.04 € |
+| Traded volume | 38,655 MWh |
+| t-stat of daily PnL (Newey-West) | 1.99 |
+| Sharpe p.a. (daily PnL) | 2.05 |
+| Max drawdown | -69,591 € |
+| Break-even slippage against the ID-AEP | 5.0 €/MWh |
+| Net PnL, spread capped at ±200 €/MWh | +154,778 € (t 3.32) |
 
-**Vorab festgelegtes Kriterium** (Tages-PnL schlägt jede Baseline mit HAC-t > 2): **nicht erfüllt**. Signifikant besser als „Immer short“ (t 3,33); nicht signifikant gegen „Immer long“ (t -0,25), „Vorzeichen je Viertelstunde (28 T)“ (t 0,64), „Letztes bekanntes Vorzeichen“ (t 0,99).
+**Criterion fixed in advance** (daily PnL beats every baseline with HAC t > 2): **not met**. Significantly better than "Always short" (t 3.33); not significant against "Always long" (t -0.25), "Sign per quarter hour (28 d)" (t 0.64), "Last known sign" (t 0.99).
 
-- „Immer long“ liegt ungekappt bei +196 159 €, mit Spread-Cap ±200 €/MWh bei +10 323 €: überwiegend Spike-Prämie. Mit gekappten Spreads liegt das Modell vorn, aber nicht signifikant (t 1,23).
-- Der Edge kommt aus den NWP-Features: ohne sie -45 139 € (t -0,70).
-- Asymmetrisch und konzentriert: Long +152 066 €, Short +3 950 €; ohne die 10 besten Tage +5 512 €.
+- "Always long" makes +196,159 € uncapped and +10,323 € with the spread capped at ±200 €/MWh: mostly spike premium. With capped spreads the model is ahead, but not significantly (t 1.23).
+- The edge comes from the NWP features: without them -45,139 € (t -0.70).
+- Asymmetric and concentrated: long +152,066 €, short +3,950 €; without the 10 best days +5,512 €.
 
-**Einordnung:** Messbarer, aber schwacher Edge, statistisch nicht von einfachen Baselines zu trennen und abhängig von der Ausführungsqualität gegen den Index.
+**Assessment:** A measurable but weak edge, statistically not separable from simple baselines and dependent on execution quality against the index.
 
-![Kumulierter Netto-PnL, Modell gegen Baselines](reports/pnl.png)
+![Cumulative net PnL, model vs. baselines](reports/pnl.png)
 
-| Strategie | Netto € | €/MWh | t (HAC) | Max. DD € | Netto €, Spread ±200 gekappt |
+| Strategy | Net € | €/MWh | t (HAC) | Max DD € | Net €, spread capped ±200 |
 |---|---:|---:|---:|---:|---:|
-| **Modell** | +156 016 | +4,04 | 1,99 | -69 591 | +154 778 |
-| Immer long | +196 159 | +2,42 | 1,30 | -129 624 | +10 323 |
-| Immer short | -439 519 | -5,42 | -2,92 | -490 198 | -253 683 |
-| Vorzeichen je Viertelstunde (28 T) | +101 044 | +1,25 | 1,12 | -57 401 | +38 529 |
-| Letztes bekanntes Vorzeichen | +39 512 | +0,49 | 0,43 | -66 427 | -31 676 |
+| **Model** | +156,016 | +4.04 | 1.99 | -69,591 | +154,778 |
+| Always long | +196,159 | +2.42 | 1.30 | -129,624 | +10,323 |
+| Always short | -439,519 | -5.42 | -2.92 | -490,198 | -253,683 |
+| Sign per quarter hour (28 d) | +101,044 | +1.25 | 1.12 | -57,401 | +38,529 |
+| Last known sign | +39,512 | +0.49 | 0.43 | -66,427 | -31,676 |
 
-**Robustheit** (Auszug; gleiche Splits, gleiche Kosten):
+**Robustness** (excerpt; same splits, same costs):
 
-| Variante | Netto € | t (HAC) |
+| Variant | Net € | t (HAC) |
 |---|---:|---:|
-| **Hauptmodell** | +156 016 | 1,99 |
-| mit DA-Lastprognose als Feature | +170 670 | 2,22 |
-| ohne NWP-Features | -45 139 | -0,70 |
-| NWP nur im Vintage des Previous-Runs-Archivs | +135 880 | 1,73 |
-| fixe Schwelle 2 €/MWh statt Auswahl | +34 947 | 0,28 |
-| Teststart Dezember 2025 | +134 315 | 1,67 |
-| Einzel-Fit statt Seed-Mittel (Seeds 0–4) | +35 233 bis +145 396 | 0,45 bis 1,90 |
+| **Main model** | +156,016 | 1.99 |
+| with DA load forecast as a feature | +170,670 | 2.22 |
+| without NWP features | -45,139 | -0.70 |
+| NWP only at the vintage of the previous-runs archive | +135,880 | 1.73 |
+| fixed threshold 2 €/MWh instead of selection | +34,947 | 0.28 |
+| test start December 2025 | +134,315 | 1.67 |
+| Single fit instead of seed mean (seeds 0–4) | +35,233 to +145,396 | 0.45 to 1.90 |
 
-Alle 26 Varianten, Kostensensitivität, Long/Short, Monatswerte, Ex-post-Regression und Datenprüfung: [reports/REPORT.md](reports/REPORT.md).
+All 26 variants, cost sensitivity, long/short, monthly figures, ex-post regression and data check: [reports/REPORT.md](reports/REPORT.md).
 
-**Ex post:** 1 GW positiver Prognosefehler (Ist minus ÜNB-Day-Ahead-Prognose) verschiebt den Spread um -8,2 €/MWh Solar (t -14,1), -5,2 €/MWh Wind onshore (t -6,6), -6,0 €/MWh Wind offshore (t -5,6) (Spread auf ±200 €/MWh gekappt, Newey-West).
+**Ex post:** 1 GW of positive forecast error (actual minus TSO day-ahead forecast) moves the spread by -8.2 €/MWh for solar (t -14.1), -5.2 €/MWh for wind onshore (t -6.6), -6.0 €/MWh for wind offshore (t -5.6) (spread capped at ±200 €/MWh, Newey-West).
 
 <!-- RESULTS:END -->
 
@@ -238,28 +238,28 @@ several are clearly worse. Details in
   the next signal on, the cost floor applies.
 
 <!-- LIVE:START -->
-60 Tage abgerechnet (2026-10-10 bis 2026-12-10): netto +209 933 € auf 6 495 MWh (+32,32 €/MWh). Tage im Plus: 21 von 60. t (HAC): 1,09. Max. Drawdown: -15 778 €.
+60 days settled (2026-10-10 to 2026-12-10): net +209,933 € on 6,495 MWh (+32.32 €/MWh). Days in profit: 21 of 60. t (HAC): 1.09. Max drawdown: -15,778 €.
 
-| Liefertag | Signal fertig (UTC) | Viertelstunden | MWh | Netto € | kumuliert € |
+| Delivery day | Signal ready (UTC) | Quarter hours | MWh | Net € | Cumulative € |
 |---|---|---:|---:|---:|---:|
-| 2026-11-27 | 2026-11-26 09:49 | 0 | 0,0 | +0 | +2 519 |
-| 2026-11-28 | 2026-11-27 09:49 | 7 | 17,5 | -1 004 | +1 515 |
-| 2026-11-29 | 2026-11-28 09:49 | 0 | 0,0 | +0 | +1 515 |
-| 2026-11-30 | 2026-11-29 09:49 | 0 | 0,0 | +0 | +1 515 |
-| 2026-12-01 | 2026-11-30 09:50 | 57 | 142,5 | -4 804 | -3 289 |
-| 2026-12-02 | 2026-12-01 09:49 | 52 | 130,0 | -249 | -3 539 |
-| 2026-12-03 | 2026-12-02 09:49 | 64 | 160,0 | +17 095 | +13 557 |
-| 2026-12-04 | 2026-12-03 09:49 | 70 | 175,0 | +14 036 | +27 592 |
-| 2026-12-05 | 2026-12-04 09:49 | 76 | 190,0 | -11 859 | +15 733 |
-| 2026-12-06 | 2026-12-05 09:49 | 55 | 137,5 | +225 | +15 958 |
-| 2026-12-07 | 2026-12-06 09:49 | 95 | 237,5 | +207 152 | +223 109 |
-| 2026-12-08 | 2026-12-07 09:49 | 86 | 215,0 | -7 517 | +215 592 |
-| 2026-12-09 | 2026-12-08 10:17 | 46 | 115,0 | -8 261 | +207 332 |
-| 2026-12-10 | 2026-12-09 10:17 | 54 | 135,0 | +2 601 | +209 933 |
+| 2026-11-27 | 2026-11-26 09:49 | 0 | 0.0 | +0 | +2,519 |
+| 2026-11-28 | 2026-11-27 09:49 | 7 | 17.5 | -1,004 | +1,515 |
+| 2026-11-29 | 2026-11-28 09:49 | 0 | 0.0 | +0 | +1,515 |
+| 2026-11-30 | 2026-11-29 09:49 | 0 | 0.0 | +0 | +1,515 |
+| 2026-12-01 | 2026-11-30 09:50 | 57 | 142.5 | -4,804 | -3,289 |
+| 2026-12-02 | 2026-12-01 09:49 | 52 | 130.0 | -249 | -3,539 |
+| 2026-12-03 | 2026-12-02 09:49 | 64 | 160.0 | +17,095 | +13,557 |
+| 2026-12-04 | 2026-12-03 09:49 | 70 | 175.0 | +14,036 | +27,592 |
+| 2026-12-05 | 2026-12-04 09:49 | 76 | 190.0 | -11,859 | +15,733 |
+| 2026-12-06 | 2026-12-05 09:49 | 55 | 137.5 | +225 | +15,958 |
+| 2026-12-07 | 2026-12-06 09:49 | 95 | 237.5 | +207,152 | +223,109 |
+| 2026-12-08 | 2026-12-07 09:49 | 86 | 215.0 | -7,517 | +215,592 |
+| 2026-12-09 | 2026-12-08 10:17 | 46 | 115.0 | -8,261 | +207,332 |
+| 2026-12-10 | 2026-12-09 10:17 | 54 | 135.0 | +2,601 | +209,933 |
 
-Kein Signal (kein Lauf rechtzeitig gestartet oder Data Guard, Grund im Actions-Log): 2026-10-11, 2026-10-12
+No signal (no run started in time, or the data guard blocked; reason in the Actions log): 2026-10-11, 2026-10-12
 
-Warten auf ID-AEP: 2026-12-11, 2026-12-12
+Waiting for ID-AEP: 2026-12-11, 2026-12-12
 
 <!-- LIVE:END -->
 
