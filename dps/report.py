@@ -12,8 +12,8 @@ from . import config, explain
 
 LOG = logging.getLogger(__name__)
 
-LABEL = {"model": "Modell", "always_long": "Immer long", "always_short": "Immer short",
-         "slot_sign_28d": "Vorzeichen je Viertelstunde (28 T)", "last_known_sign": "Letztes bekanntes Vorzeichen"}
+LABEL = {"model": "Model", "always_long": "Always long", "always_short": "Always short",
+         "slot_sign_28d": "Sign per quarter hour (28 d)", "last_known_sign": "Last known sign"}
 ORDER = ["model", "always_long", "always_short", "slot_sign_28d", "last_known_sign"]
 # reference categorical palette (light), fixed order: model first
 COLOR = dict(zip(ORDER, ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4"]))
@@ -24,9 +24,7 @@ POS, NEG = "#2a78d6", "#e34948"   # diverging pair for monthly PnL sign
 def _fmt(x, nd=0, signed=False):
     if x is None or (isinstance(x, float) and pd.isna(x)):
         return "–"
-    s = f"{x:+,.{nd}f}" if signed else f"{x:,.{nd}f}"
-    # German: thousands with a narrow space, decimal comma
-    return s.replace(",", "\x00").replace(".", ",").replace("\x00", " ")
+    return f"{x:+,.{nd}f}" if signed else f"{x:,.{nd}f}"
 
 
 def chart(results: pd.DataFrame, out: Path, title_note: str = "") -> None:
@@ -58,8 +56,8 @@ def chart(results: pd.DataFrame, out: Path, title_note: str = "") -> None:
             ax.annotate(f"{LABEL[s]}  {_fmt(cum.iloc[-1], 1, signed=True)} k€", (cum.index[-1], cum.iloc[-1]),
                         xytext=(6, 0), textcoords="offset points", va="center", fontsize=8.5, color=INK)
     ax.axhline(0, color=INK2, linewidth=0.8)
-    ax.set_ylabel("Kumulierter Netto-PnL, Tsd. €", color=INK2, fontsize=9)
-    ax.set_title(f"Day-Ahead → ID-AEP: Modell gegen Baselines{title_note}", loc="left", color=INK, fontsize=11)
+    ax.set_ylabel("Cumulative net PnL, k€", color=INK2, fontsize=9)
+    ax.set_title(f"Day-ahead → ID-AEP: model vs. baselines{title_note}", loc="left", color=INK, fontsize=11)
     leg = ax.legend(loc="best", frameon=False, fontsize=8.5)
     for t in leg.get_texts():
         t.set_color(INK)
@@ -68,12 +66,21 @@ def chart(results: pd.DataFrame, out: Path, title_note: str = "") -> None:
     x = range(len(monthly))
     bx.bar(x, monthly.to_numpy(), color=[POS if v >= 0 else NEG for v in monthly], width=0.7,
            edgecolor=SURFACE, linewidth=2)
-    bx.set_xticks(list(x), [p.strftime("%m/%y") for p in monthly.index])
+    bx.set_xticks(list(x), [p.strftime("%b %y") for p in monthly.index])
     bx.axhline(0, color=INK2, linewidth=0.8)
-    bx.set_ylabel("Modell je Monat, Tsd. €", color=INK2, fontsize=9)
+    bx.set_ylabel("Model per month, k€", color=INK2, fontsize=9)
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=150, facecolor=SURFACE)
     plt.close(fig)
+
+
+def _best_day(bt: dict, s: str = "model") -> dict | None:
+    """{"day", "net_eur"} of the strategy's best test day, if the backtest recorded it."""
+    return ((bt.get("spike_sensitivity") or {}).get(s) or {}).get("best_day")
+
+
+def _spike_caps(row: dict) -> list[str]:
+    return [k for k in row if k.isdigit()]
 
 
 def verdict(bt: dict) -> list[str]:
@@ -83,31 +90,49 @@ def verdict(bt: dict) -> list[str]:
     won = [f"{LABEL[b]} (t {_fmt(v['t_hac'], 2)})" for b, v in vs.items() if (v.get("t_hac") or 0) > 2]
     lost = [f"{LABEL[b]} (t {_fmt(v['t_hac'], 2)})" for b, v in vs.items() if not (v.get("t_hac") or 0) > 2]
     passed = bt.get("verdict", {}).get("passed", not lost)
-    L = ["**Urteil nach dem vorab festgelegten Kriterium** (das Modell zählt nur, wenn es jede Baseline "
-         "im Tages-PnL mit t > 2 schlägt): " + ("**erfüllt**." if passed else "**nicht erfüllt**.")]
+    L = ["**Verdict on the criterion fixed in advance** (the model only counts if it beats every baseline "
+         "in daily PnL with t > 2): " + ("**met**." if passed else "**not met**.")]
     if won:
-        L[-1] += f" Geschlagen: {', '.join(won)}."
+        L[-1] += f" Beaten: {', '.join(won)}."
     if lost:
-        L[-1] += f" Nicht geschlagen: {', '.join(lost)}."
+        L[-1] += f" Not beaten: {', '.join(lost)}."
     be = (bt.get("break_even_slippage_eur_mwh") or {}).get("model")
     ls = (bt.get("long_short") or {}).get("model")
     sp = (bt.get("spike_sensitivity") or {}).get("model", {})
     wb = next((v for k, v in sp.items() if k.startswith("without_best_")), None)
     nbest = next((k.split("_")[2] for k in sp if k.startswith("without_best_")), "10")
+    best = _best_day(bt)
     bullets = []
     if be is not None:
-        bullets.append(f"- **Gewinnschwelle der Ausführung:** Das Modell verdient {_fmt(m['eur_per_mwh'], 2, True)} €/MWh "
-                       f"netto bei {_fmt(bt['assumptions']['slippage_eur_mwh'], 1)} €/MWh Slippage. Kostet der Ausstieg "
-                       f"mehr als {_fmt(be, 1)} €/MWh gegenüber dem ID-AEP, ist der Gewinn weg. Ob echte Ausführung das "
-                       "schafft, kann dieser Backtest nicht zeigen: Der ID-AEP ist ein Index, kein Preis, zu dem man "
-                       "handeln kann.")
+        bullets.append(f"- **Execution break-even:** The model earns {_fmt(m['eur_per_mwh'], 2, True)} €/MWh net "
+                       f"at {_fmt(bt['assumptions']['slippage_eur_mwh'], 1)} €/MWh slippage. If the exit costs more "
+                       f"than {_fmt(be, 1)} €/MWh against the ID-AEP, the profit is gone. Whether real execution "
+                       "manages that, this backtest can't show: the ID-AEP is an index, not a price you can trade at.")
     if ls:
-        bullets.append(f"- **Long gegen Short:** long {_fmt(ls['long_net_eur'], 0, True)} € auf {_fmt(ls['long_mwh'])} MWh, "
-                       f"short {_fmt(ls['short_net_eur'], 0, True)} € auf {_fmt(ls['short_mwh'])} MWh.")
+        bullets.append(f"- **Long vs. short:** long {_fmt(ls['long_net_eur'], 0, True)} € on {_fmt(ls['long_mwh'])} MWh, "
+                       f"short {_fmt(ls['short_net_eur'], 0, True)} € on {_fmt(ls['short_mwh'])} MWh.")
     if wb is not None:
-        bullets.append(f"- **Spitzen:** ohne die {nbest} besten Tage bleiben {_fmt(wb, 0, True)} € "
-                       f"von {_fmt(m['net_eur'], 0, True)} €.")
+        bullets.append(f"- **Spikes:** without the {nbest} best days {_fmt(wb, 0, True)} € remain "
+                       f"of {_fmt(m['net_eur'], 0, True)} €."
+                       + (f" The best day alone ({best['day']}): {_fmt(best['net_eur'], 0, True)} €." if best else ""))
     return L + ([""] + bullets if bullets else [])
+
+
+def _changes_note(rob: dict | None) -> str:
+    """What the changes after the first backtest did to the test PnL, from the numbers. The first
+    version is a single fit, so it is set against the single fits of the main model."""
+    rv = _rob(rob)
+    fv, mn = rv.get("first_version"), rv.get("main")
+    if not fv or not mn:
+        return ""
+    s = (f"In the test the first version comes to {_fmt(fv['net_eur'], 0, True)} €, the main model to "
+         f"{_fmt(mn['net_eur'], 0, True)} €.")
+    singles = [r["net_eur"] for k, r in rv.items() if k.startswith("single_")]
+    if singles:
+        s += (f" Single models of the main model land between {_fmt(min(singles), 0, True)} and "
+              f"{_fmt(max(singles), 0, True)} € depending on the seed; with that much scatter it can't be "
+              "measured whether the changes raised or lowered the PnL.")
+    return s
 
 
 def markdown(bt: dict, ex: dict | None, image: str = "reports/pnl.png", rob: dict | None = None,
@@ -115,14 +140,14 @@ def markdown(bt: dict, ex: dict | None, image: str = "reports/pnl.png", rob: dic
     from . import checks, robustness
     a = bt["assumptions"]
     tp = bt["test_period"]
-    L = [f"Testzeitraum {tp['from']} bis {tp['to']} ({tp['days']} Tage, walk-forward, jeder Monat out-of-sample). "
-         f"Position {a['size_mw']:.0f} MW je gehandelter Viertelstunde, Einstieg zum Day-Ahead-Preis, Ausstieg bewertet "
-         f"zum ID-AEP (Benchmark, kein handelbarer Preis). "
-         f"Kosten: {_fmt(a['fee_eur_mwh_per_leg'], 2)} €/MWh je Seite, {_fmt(a['slippage_eur_mwh'], 1)} €/MWh Slippage "
-         f"beim Ausstieg, {_fmt(a['missing_exit_penalty_eur_mwh'], 0)} €/MWh Strafe, wenn der ID-AEP fehlt.\n",
+    L = [f"Test period {tp['from']} to {tp['to']} ({tp['days']} days, walk-forward, every month out of sample). "
+         f"Position {a['size_mw']:.0f} MW per traded quarter hour, entry at the day-ahead price, exit valued "
+         f"at the ID-AEP (benchmark, not a tradable price). "
+         f"Costs: {_fmt(a['fee_eur_mwh_per_leg'], 2)} €/MWh per side, {_fmt(a['slippage_eur_mwh'], 1)} €/MWh slippage "
+         f"on exit, {_fmt(a['missing_exit_penalty_eur_mwh'], 0)} €/MWh penalty if the ID-AEP is missing.\n",
          *verdict(bt), "",
          f"![PnL]({image})\n",
-         "| Strategie | Netto € | €/MWh | MWh | Treffer | Sharpe (ann.) | t (HAC) | Max. Drawdown € | Schlechtester Tag € | ID-AEP fehlte |",
+         "| Strategy | Net € | €/MWh | MWh | Hit rate | Sharpe (ann.) | t (HAC) | Max drawdown € | Worst day € | ID-AEP missing |",
          "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for s in ORDER:
         v = bt["strategies"].get(s)
@@ -134,8 +159,8 @@ def markdown(bt: dict, ex: dict | None, image: str = "reports/pnl.png", rob: dic
                  f"{_fmt(v['t_daily_hac'], 2)} | {_fmt(v['max_drawdown_eur'])} | {_fmt(v['worst_day_eur'])} | {v['missing_exit_qh']} |")
     mc = bt.get("model_vs_capped", {})
     cap = mc.get("cap_eur_mwh")
-    L += ["", "**Modell minus Baseline**, Tages-PnL (t > 2: Vorsprung jenseits von Rauschen):", "",
-          "| gegen | Ø €/Tag | t (HAC) |" + (f" Ø €/Tag, Spread gekappt ±{cap:.0f} | t |" if mc else ""),
+    L += ["", "**Model minus baseline**, daily PnL (t > 2: a lead beyond noise):", "",
+          "| vs. | Avg €/day | t (HAC) |" + (f" Avg €/day, spread capped ±{cap:.0f} | t |" if mc else ""),
           "|---|---:|---:|" + ("---:|---:|" if mc else "")]
     for b, v in bt["model_vs"].items():
         extra = f" {_fmt(mc[b]['mean_eur_per_day'], 1, True)} | {_fmt(mc[b]['t_hac'], 2)} |" if b in mc else ""
@@ -143,12 +168,12 @@ def markdown(bt: dict, ex: dict | None, image: str = "reports/pnl.png", rob: dic
     sp = bt.get("spike_sensitivity")
     if sp:
         first = next(iter(sp.values()))
-        caps = [k for k in first if k != "top10_qh_net_eur" and not k.startswith("without_best_")]
+        caps = _spike_caps(first)
         wb = next((k for k in first if k.startswith("without_best_")), None)
-        wb_head = f" ohne die {wb.split('_')[2]} besten Tage |" if wb else ""
-        L += ["", "**Spike-Abhängigkeit**: Netto-PnL in €, wenn der Spread auf ±X €/MWh begrenzt wäre (t in Klammern). "
-              "Was unter der Kappung verschwindet, kam aus wenigen Preisspitzen.", "",
-              "| Strategie | ungekappt | davon 10 größte Viertelstunden |" + wb_head + " "
+        wb_head = f" without the {wb.split('_')[2]} best days |" if wb else ""
+        L += ["", "**Spike dependence**: net PnL in € if the spread were capped at ±X €/MWh (t in brackets). "
+              "What disappears under the cap came from a few price spikes.", "",
+              "| Strategy | uncapped | of which 10 largest quarter hours |" + wb_head + " "
               + " | ".join(f"±{c}" for c in caps) + " |",
               "|---|---:|---:|" + ("---:|" if wb else "") + "---:|" * len(caps)]
         for s in ORDER:
@@ -161,51 +186,53 @@ def markdown(bt: dict, ex: dict | None, image: str = "reports/pnl.png", rob: dic
                      f"{_fmt(row['top10_qh_net_eur'], 0, True)} |{wb_cell} {cells} |")
     slips = list(next(iter(bt["slippage_sensitivity"].values())).keys())
     be = bt.get("break_even_slippage_eur_mwh") or {}
-    L += ["", "**Kostenempfindlichkeit**: Netto-PnL in € bei Slippage (€/MWh gegenüber dem ID-AEP) von", "",
-          "| Strategie | " + " | ".join(_fmt(float(k), 1) for k in slips) + " |" + (" Gewinnschwelle €/MWh |" if be else ""),
+    L += ["", "**Cost sensitivity**: net PnL in € at a slippage (€/MWh against the ID-AEP) of", "",
+          "| Strategy | " + " | ".join(_fmt(float(k), 1) for k in slips) + " |" + (" Break-even €/MWh |" if be else ""),
           "|---|" + "---:|" * len(slips) + ("---:|" if be else "")]
     for s in ORDER:
         row = bt["slippage_sensitivity"].get(s)
         if row:
             b = be.get(s)
             L.append(f"| {LABEL[s]} | " + " | ".join(_fmt(row[k], 0, True) for k in slips) + " |"
-                     + (f" {_fmt(b, 1) if b is not None and b > 0 else '– (verliert schon ohne Slippage)'} |" if be else ""))
+                     + (f" {_fmt(b, 1) if b is not None and b > 0 else '– (loses even without slippage)'} |" if be else ""))
     ls = bt.get("long_short")
     if ls:
-        L += ["", "**Long- und Short-Seite** (netto €, in Klammern MWh)", "",
-              "| Strategie | long | short |", "|---|---:|---:|"]
+        L += ["", "**Long and short side** (net €, MWh in brackets)", "",
+              "| Strategy | long | short |", "|---|---:|---:|"]
         for s in ORDER:
             r = ls.get(s)
             if r:
                 L.append(f"| {LABEL[s]} | {_fmt(r['long_net_eur'], 0, True)} ({_fmt(r['long_mwh'])}) | "
                          f"{_fmt(r['short_net_eur'], 0, True)} ({_fmt(r['short_mwh'])}) |")
-    L += ["", "**Modell je Monat**", "", "| Monat | Netto € | MWh | Schwelle €/MWh | Trainingstage |", "|---|---:|---:|---:|---:|"]
+    L += ["", "**Model per month**", "", "| Month | Net € | MWh | Threshold €/MWh | Training days |", "|---|---:|---:|---:|---:|"]
     th = {m["month"]: m for m in bt["months"]}
     for mon, v in bt["model_monthly"].items():
         mm = th.get(mon, {})
         L.append(f"| {mon} | {_fmt(v['net_eur'], 0, True)} | {_fmt(v['mwh'])} | {_fmt(mm.get('threshold'), 0)} | "
                  f"{mm.get('train_days', '–')} |")
-    L += ["", "### Robustheit: alle getesteten Varianten", "",
-          "Gleicher Walk-forward, gleiche Kosten. Vor dem ersten Backtest auf echten Daten stand nur die erste "
-          "Version fest (erste Zeile). Danach wurde das Hauptmodell dreimal geändert: Lastprognose entfernt "
-          "(Zeitstempel nicht belegbar), Mittel aus fünf Startwerten (ein Einzel-Fit hing stark am Startwert), "
-          "Handelsschwelle nie unter den Round-trip-Kosten. Keine der Änderungen hat den PnL im Test gesenkt. Alle "
-          "anderen Varianten kamen danach, und alle stehen hier, auch die schlechten. Die beste Zeile zur Strategie "
-          "zu erklären wäre Anpassung an den Testzeitraum: Die Tabelle zeigt, wie unsicher die Hauptzahl ist.", "",
+    note = _changes_note(rob)
+    L += ["", "### Robustness: every variant tested", "",
+          "Same walk-forward, same costs. Before the first backtest on real data only the first version was "
+          "fixed (first row). After that the main model was changed three times: load forecast removed (its "
+          "timestamp can't be verified), mean of five seeds (a single fit depended heavily on the seed), "
+          "trading threshold never below the round-trip cost. " + (note + " " if note else "")
+          + "All other variants came later, and all of them are here, including the bad ones. Calling the best "
+          "row the strategy would be fitting to the test period: the table shows how uncertain the headline "
+          "number is.", "",
           robustness.markdown(rob)]
-    L += ["### Was ein Prognosefehler kostet (ex post)", "", explain.markdown(ex) if ex else "_fehlt_"]
-    L += ["### Stimmen die Zeitstempel der Wetterdaten?", "",
-          "Der Lookahead-Test prüft, dass der Code jedes `available_at` respektiert. Ob die Stempel selbst stimmen, "
-          "lässt sich prüfen, wo das Dataset beide Arten von Prognosen hat: Archivwerte („Tag 1“ = mindestens "
-          "24 h alt, „Tag 2“ = 48 h) und vollständige Läufe (nachgeladen oder live mitgeschnitten).", "",
+    L += ["### What a forecast error costs (ex post)", "", explain.markdown(ex) if ex else "_missing_"]
+    L += ["### Are the weather data timestamps right?", "",
+          "The lookahead test checks that the code respects every `available_at`. Whether the stamps "
+          "themselves are right can be checked where the dataset has both kinds of forecast: archive values "
+          "(\"day 1\" = at least 24 h old, \"day 2\" = 48 h) and complete runs (backfilled or recorded live).", "",
           checks.markdown(chk)]
     prov = bt.get("provenance") or {}
     if prov:
         rev = ", ".join(prov.get("hf_revisions") or []) or "–"
         cc = str(prov.get("code_commit") or "–")
         cc = cc[:7] + ("+dirty" if cc.endswith("+dirty") else "")
-        L += ["", f"<sub>Gerechnet am {bt['generated_at'][:16].replace('T', ' ')} UTC, Code {cc}, "
-                  f"Wetterdaten {prov.get('hf_dataset')} @ {rev[:12] if rev != '–' else rev}.</sub>"]
+        L += ["", f"<sub>Computed {bt['generated_at'][:16].replace('T', ' ')} UTC, code {cc}, "
+                  f"weather data {prov.get('hf_dataset')} @ {rev[:12] if rev != '–' else rev}.</sub>"]
     return "\n".join(L) + "\n"
 
 
@@ -231,50 +258,57 @@ def readme_markdown(bt: dict, ex: dict | None, rob: dict | None, image: str = "r
     be = (bt.get("break_even_slippage_eur_mwh") or {}).get("model")
     ls = (bt.get("long_short") or {}).get("model") or {}
     wb = next((v for k, v in spikes.get("model", {}).items() if k.startswith("without_best_")), None)
-    L = [f"Out-of-sample {tp['from']} bis {tp['to']} ({tp['days']} Liefertage), Walk-forward mit monatlichem Refit, "
-         f"{_fmt(a['size_mw'], 0)} MW je gehandelter Viertelstunde, Kosten {_fmt(a['fee_eur_mwh_per_leg'], 2)} €/MWh je Leg "
-         f"plus {_fmt(a['slippage_eur_mwh'], 1)} €/MWh Slippage gegen ID-AEP. Stand {bt['generated_at'][:10]}.", "",
-         "| Kennzahl | Modell |", "|---|---:|",
-         f"| Netto-PnL | {_fmt(m['net_eur'], 0, True)} € |",
-         f"| Netto je gehandelter MWh | {_fmt(m['eur_per_mwh'], 2, True)} € |",
-         f"| Gehandeltes Volumen | {_fmt(m['mwh'])} MWh |",
-         f"| t-Wert Tages-PnL (Newey-West) | {_fmt(m['t_daily_hac'], 2)} |",
-         f"| Sharpe p. a. (Tages-PnL) | {_fmt(m['sharpe_daily_ann'], 2)} |",
-         f"| Max. Drawdown | {_fmt(m['max_drawdown_eur'], 0)} € |"]
+    best = _best_day(bt)
+    L = [f"Out of sample {tp['from']} to {tp['to']} ({tp['days']} delivery days), walk-forward with monthly refit, "
+         f"{_fmt(a['size_mw'], 0)} MW per traded quarter hour, costs {_fmt(a['fee_eur_mwh_per_leg'], 2)} €/MWh per leg "
+         f"plus {_fmt(a['slippage_eur_mwh'], 1)} €/MWh slippage against the ID-AEP. As of {bt['generated_at'][:10]}.", "",
+         "| Metric | Model |", "|---|---:|",
+         f"| Net PnL | {_fmt(m['net_eur'], 0, True)} € |",
+         f"| Net per traded MWh | {_fmt(m['eur_per_mwh'], 2, True)} € |",
+         f"| Traded volume | {_fmt(m['mwh'])} MWh |",
+         f"| t-stat of daily PnL (Newey-West) | {_fmt(m['t_daily_hac'], 2)} |",
+         f"| Sharpe p.a. (daily PnL) | {_fmt(m['sharpe_daily_ann'], 2)} |",
+         f"| Max drawdown | {_fmt(m['max_drawdown_eur'], 0)} € |"]
     if be is not None:
-        L.append(f"| Break-even-Slippage gegen ID-AEP | {_fmt(be, 1)} €/MWh |")
+        L.append(f"| Break-even slippage against the ID-AEP | {_fmt(be, 1)} €/MWh |")
     if capped["model"].get("net_eur") is not None:
-        L.append(f"| Netto-PnL, Spread auf ±{cap} €/MWh gekappt | {_fmt(capped['model']['net_eur'], 0, True)} € "
+        L.append(f"| Net PnL, spread capped at ±{cap} €/MWh | {_fmt(capped['model']['net_eur'], 0, True)} € "
                  f"(t {_fmt(capped['model'].get('t_daily_hac'), 2)}) |")
-    won = [f"„{LABEL[b]}“ (t {_fmt(v['t_hac'], 2)})" for b, v in vs.items() if (v.get("t_hac") or 0) > 2]
-    lost = [f"„{LABEL[b]}“ (t {_fmt(v['t_hac'], 2)})" for b, v in vs.items() if not (v.get("t_hac") or 0) > 2]
-    L += ["", "**Vorab festgelegtes Kriterium** (Tages-PnL schlägt jede Baseline mit HAC-t > 2): "
-          + ("**erfüllt**." if passed else "**nicht erfüllt**.")
-          + (f" Signifikant besser als {', '.join(won)};" if won else "")
-          + (f" nicht signifikant gegen {', '.join(lost)}." if lost else "")]
+    won = [f"\"{LABEL[b]}\" (t {_fmt(v['t_hac'], 2)})" for b, v in vs.items() if (v.get("t_hac") or 0) > 2]
+    lost = [f"\"{LABEL[b]}\" (t {_fmt(v['t_hac'], 2)})" for b, v in vs.items() if not (v.get("t_hac") or 0) > 2]
+    won_s = f" Significantly better than {', '.join(won)}" if won else ""
+    lost_s = (("; not" if won else " Not") + f" significant against {', '.join(lost)}") if lost else ""
+    L += ["", "**Criterion fixed in advance** (daily PnL beats every baseline with HAC t > 2): "
+          + ("**met**." if passed else "**not met**.") + won_s + lost_s + ("." if won or lost else "")]
     notes = []
     al = st.get("always_long")
     if al and capped.get("always_long", {}).get("net_eur") is not None:
-        notes.append(f"„Immer long“ liegt ungekappt bei {_fmt(al['net_eur'], 0, True)} €, mit Spread-Cap ±{cap} €/MWh bei "
-                     f"{_fmt(capped['always_long']['net_eur'], 0, True)} €: überwiegend Spike-Prämie. Mit gekappten Spreads "
-                     f"liegt das Modell vorn, aber nicht signifikant (t {_fmt((vc.get('always_long') or {}).get('t_hac'), 2)}).")
+        t_al = (vc.get("always_long") or {}).get("t_hac")
+        ahead = (capped["model"].get("net_eur") or 0) > capped["always_long"]["net_eur"]
+        rank = ("the model is ahead" if ahead else "the model is behind") + (
+            ", significantly" if t_al is not None and abs(t_al) > 2 else ", but not significantly")
+        notes.append(f"\"Always long\" makes {_fmt(al['net_eur'], 0, True)} € uncapped and "
+                     f"{_fmt(capped['always_long']['net_eur'], 0, True)} € with the spread capped at ±{cap} €/MWh: "
+                     f"mostly spike premium. With capped spreads {rank} (t {_fmt(t_al, 2)}).")
     nw = rv.get("no_weather")
     if nw:
-        notes.append(f"Der Edge kommt aus den NWP-Features: ohne sie {_fmt(nw['net_eur'], 0, True)} € "
-                     f"(t {_fmt(nw['t_daily_hac'], 2)}).")
+        lead = ("The edge comes from the NWP features: without them" if nw["net_eur"] < m["net_eur"]
+                else "Without the NWP features")
+        notes.append(f"{lead} {_fmt(nw['net_eur'], 0, True)} € (t {_fmt(nw['t_daily_hac'], 2)}).")
     if ls and wb is not None:
-        notes.append(f"Asymmetrisch und konzentriert: Long {_fmt(ls['long_net_eur'], 0, True)} €, Short "
-                     f"{_fmt(ls['short_net_eur'], 0, True)} €; ohne die 10 besten Tage {_fmt(wb, 0, True)} €.")
+        notes.append(f"Asymmetric and concentrated: long {_fmt(ls['long_net_eur'], 0, True)} €, short "
+                     f"{_fmt(ls['short_net_eur'], 0, True)} €; without the 10 best days {_fmt(wb, 0, True)} €"
+                     + (f", the best day alone ({best['day']}) {_fmt(best['net_eur'], 0, True)} €." if best else "."))
     fv = rv.get("first_version")
     if fv:
-        notes.append(f"Die vor dem ersten Backtest fixierte Erstversion liegt bei {_fmt(fv['net_eur'], 0, True)} € "
-                     f"(t {_fmt(fv['t_daily_hac'], 2)}); die Änderungen danach sind unten dokumentiert.")
+        notes.append(f"The first version, fixed before the first backtest, comes to {_fmt(fv['net_eur'], 0, True)} € "
+                     f"(t {_fmt(fv['t_daily_hac'], 2)}); the changes after that are documented below.")
     L += [""] + [f"- {n}" for n in notes]
-    L += ["", "**Einordnung:** " + ("Edge gegen alle Baselines signifikant." if passed else
-                                    "Messbarer, aber schwacher Edge, statistisch nicht von einfachen Baselines "
-                                    "zu trennen und abhängig von der Ausführungsqualität gegen den Index."), "",
-          f"![Kumulierter Netto-PnL, Modell gegen Baselines]({image})", "",
-          f"| Strategie | Netto € | €/MWh | t (HAC) | Max. DD € | Netto €, Spread ±{cap} gekappt |",
+    L += ["", "**Assessment:** " + ("Edge significant against all baselines." if passed else
+                                    "A measurable but weak edge, statistically not separable from simple baselines "
+                                    "and dependent on execution quality against the index."), "",
+          f"![Cumulative net PnL, model vs. baselines]({image})", "",
+          f"| Strategy | Net € | €/MWh | t (HAC) | Max DD € | Net €, spread capped ±{cap} |",
           "|---|---:|---:|---:|---:|---:|"]
     for s in ORDER:
         v = st.get(s)
@@ -283,30 +317,30 @@ def readme_markdown(bt: dict, ex: dict | None, rob: dict | None, image: str = "r
             L.append(f"| {name} | {_fmt(v['net_eur'], 0, True)} | {_fmt(v['eur_per_mwh'], 2, True)} | "
                      f"{_fmt(v['t_daily_hac'], 2)} | {_fmt(v['max_drawdown_eur'], 0)} | "
                      f"{_fmt(capped.get(s, {}).get('net_eur'), 0, True)} |")
-    keys = [("first_version", "Erstversion (vor dem ersten Backtest fixiert)"), ("main", "**Hauptmodell**"),
-            ("with_load", "mit DA-Lastprognose als Feature"), ("no_weather", "ohne NWP-Features"),
-            ("archive_only", "NWP nur im Vintage des Previous-Runs-Archivs"),
-            ("fixed_2", "fixe Schwelle 2 €/MWh statt Auswahl"), ("start_december", "Teststart Dezember 2025")]
+    keys = [("first_version", "First version (fixed before the first backtest)"), ("main", "**Main model**"),
+            ("with_load", "with DA load forecast as a feature"), ("no_weather", "without NWP features"),
+            ("archive_only", "NWP only at the vintage of the previous-runs archive"),
+            ("fixed_2", "fixed threshold 2 €/MWh instead of selection"), ("start_december", "test start December 2025")]
     rows = [(label, rv[k]) for k, label in keys if k in rv]
     single = [r for k, r in rv.items() if k.startswith("single_")]
     if rows:
-        L += ["", "**Robustheit** (Auszug; gleiche Splits, gleiche Kosten):", "",
-              "| Variante | Netto € | t (HAC) |", "|---|---:|---:|"]
+        L += ["", "**Robustness** (excerpt; same splits, same costs):", "",
+              "| Variant | Net € | t (HAC) |", "|---|---:|---:|"]
         L += [f"| {label} | {_fmt(r['net_eur'], 0, True)} | {_fmt(r['t_daily_hac'], 2)} |" for label, r in rows]
         if single:
             n = [r["net_eur"] for r in single]
             t = [r["t_daily_hac"] for r in single if r["t_daily_hac"] is not None]
-            L.append(f"| Einzel-Fit statt Seed-Mittel (Seeds 0–4) | {_fmt(min(n), 0, True)} bis {_fmt(max(n), 0, True)} | "
-                     f"{_fmt(min(t), 2)} bis {_fmt(max(t), 2)} |")
-        L.append(f"\nAlle {len(rv)} Varianten, Kostensensitivität, Long/Short, Monatswerte, Ex-post-Regression und "
-                 "Datenprüfung: [reports/REPORT.md](reports/REPORT.md).")
+            L.append(f"| Single fit instead of seed mean (seeds 0–4) | {_fmt(min(n), 0, True)} to {_fmt(max(n), 0, True)} | "
+                     f"{_fmt(min(t), 2)} to {_fmt(max(t), 2)} |")
+        L.append(f"\nAll {len(rv)} variants, cost sensitivity, long/short, monthly figures, ex-post regression and "
+                 "data check: [reports/REPORT.md](reports/REPORT.md).")
     cc = ((ex or {}).get("all_capped") or {}).get("coef", {})
-    parts = [(lbl, cc[k]) for k, lbl in (("err_solar", "Solar"), ("err_wind_on", "Wind onshore"),
-                                         ("err_wind_off", "Wind offshore")) if k in cc]
+    parts = [(lbl, cc[k]) for k, lbl in (("err_solar", "solar"), ("err_wind_on", "wind onshore"),
+                                         ("err_wind_off", "wind offshore")) if k in cc]
     if parts:
-        L += ["", "**Ex post:** 1 GW positiver Prognosefehler (Ist minus ÜNB-Day-Ahead-Prognose) verschiebt den Spread um "
-              + ", ".join(f"{_fmt(c['eur_mwh_per_gw'], 1, True)} €/MWh {lbl} (t {_fmt(c['t'], 1)})" for lbl, c in parts)
-              + f" (Spread auf ±{_fmt(ex.get('capped_eur_mwh'), 0)} €/MWh gekappt, Newey-West)."]
+        L += ["", "**Ex post:** 1 GW of positive forecast error (actual minus TSO day-ahead forecast) moves the spread by "
+              + ", ".join(f"{_fmt(c['eur_mwh_per_gw'], 1, True)} €/MWh for {lbl} (t {_fmt(c['t'], 1)})" for lbl, c in parts)
+              + f" (spread capped at ±{_fmt(ex.get('capped_eur_mwh'), 0)} €/MWh, Newey-West)."]
     return "\n".join(L) + "\n"
 
 
@@ -334,7 +368,7 @@ def run(readme: bool = True, title_note: str = "") -> str:
     chk_path = rep / "checks.json"
     chk = json.loads(chk_path.read_text()) if chk_path.is_file() else None
     chart(pd.read_parquet(rep / "backtest.parquet"), rep / "pnl.png", title_note)
-    (rep / "REPORT.md").write_text("# Backtest-Report\n\nAlle Zahlen im Detail. Die Kurzfassung steht im "
+    (rep / "REPORT.md").write_text("# Backtest report\n\nEvery number in detail. The short version is in the "
                                    "[README](../README.md).\n\n" + markdown(bt, ex, image="pnl.png", rob=rob, chk=chk))
     body = readme_markdown(bt, ex, rob, image=f"{rep.as_posix()}/pnl.png")
     if readme:

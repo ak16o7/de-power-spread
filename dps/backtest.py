@@ -135,7 +135,8 @@ def scorecard(by: dict[str, pd.DataFrame], test_days: list) -> dict:
         d = metrics.daily(g, test_days)
         row = {"top10_qh_net_eur": round(float(g.reindex(g["net"].abs().sort_values(ascending=False).index)["net"]
                                                 .head(10).sum()), 0),
-               f"without_best_{BEST_DAYS}_days_eur": round(float(d.sort_values(ascending=False).iloc[BEST_DAYS:].sum()), 0)}
+               f"without_best_{BEST_DAYS}_days_eur": round(float(d.sort_values(ascending=False).iloc[BEST_DAYS:].sum()), 0),
+               "best_day": {"day": str(d.idxmax()), "net_eur": round(float(d.max()), 0)} if len(d) else None}
         for cap in config.SPIKE_CAPS:
             gc = capped(g, cap)
             row[str(int(cap))] = {"net_eur": round(float(gc["net"].sum()), 0),

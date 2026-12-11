@@ -111,7 +111,7 @@ def main() -> None:
     days = sorted(base["day"].unique())
     rows = [row(fv.key, fv.label, r, base, days) for fv in VARIANTS if (r := load(fv.key)) is not None]
     drop = repriced(base.assign(side=np.where(base["side"] > 0, base["side"], 0.0)))
-    rows.append(row("main_drop_shorts", "Hauptmodell, Shorts weggelassen (Schwellen unverändert)", drop, base, days))
+    rows.append(row("main_drop_shorts", "main model, shorts dropped (thresholds unchanged)", drop, base, days))
     out = {"test_period": {"from": str(days[0]), "to": str(days[-1]), "days": len(days)},
            "variants": rows, "main_long_short_tails": tails(base), "recency_seed_check": seed_check(days)}
     try:

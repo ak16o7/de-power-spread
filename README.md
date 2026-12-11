@@ -16,54 +16,54 @@ costs.
 ## Results
 
 <!-- RESULTS:START -->
-Out-of-sample 2026-01-01 bis 2026-12-04 (338 Liefertage), Walk-forward mit monatlichem Refit, 10 MW je gehandelter Viertelstunde, Kosten 0,25 €/MWh je Leg plus 1,0 €/MWh Slippage gegen ID-AEP. Stand 2026-12-06.
+Out of sample 2026-01-01 to 2026-12-04 (338 delivery days), walk-forward with monthly refit, 10 MW per traded quarter hour, costs 0.25 €/MWh per leg plus 1.0 €/MWh slippage against the ID-AEP. As of 2026-12-06.
 
-| Kennzahl | Modell |
+| Metric | Model |
 |---|---:|
-| Netto-PnL | +156 016 € |
-| Netto je gehandelter MWh | +4,04 € |
-| Gehandeltes Volumen | 38 655 MWh |
-| t-Wert Tages-PnL (Newey-West) | 1,99 |
-| Sharpe p. a. (Tages-PnL) | 2,05 |
-| Max. Drawdown | -69 591 € |
-| Break-even-Slippage gegen ID-AEP | 5,0 €/MWh |
-| Netto-PnL, Spread auf ±200 €/MWh gekappt | +154 778 € (t 3,32) |
+| Net PnL | +156,016 € |
+| Net per traded MWh | +4.04 € |
+| Traded volume | 38,655 MWh |
+| t-stat of daily PnL (Newey-West) | 1.99 |
+| Sharpe p.a. (daily PnL) | 2.05 |
+| Max drawdown | -69,591 € |
+| Break-even slippage against the ID-AEP | 5.0 €/MWh |
+| Net PnL, spread capped at ±200 €/MWh | +154,778 € (t 3.32) |
 
-**Vorab festgelegtes Kriterium** (Tages-PnL schlägt jede Baseline mit HAC-t > 2): **nicht erfüllt**. Signifikant besser als „Immer short“ (t 3,33); nicht signifikant gegen „Immer long“ (t -0,25), „Vorzeichen je Viertelstunde (28 T)“ (t 0,64), „Letztes bekanntes Vorzeichen“ (t 0,99).
+**Criterion fixed in advance** (daily PnL beats every baseline with HAC t > 2): **not met**. Significantly better than "Always short" (t 3.33); not significant against "Always long" (t -0.25), "Sign per quarter hour (28 d)" (t 0.64), "Last known sign" (t 0.99).
 
-- „Immer long“ liegt ungekappt bei +196 159 €, mit Spread-Cap ±200 €/MWh bei +10 323 €: überwiegend Spike-Prämie. Mit gekappten Spreads liegt das Modell vorn, aber nicht signifikant (t 1,23).
-- Der Edge kommt aus den NWP-Features: ohne sie -45 139 € (t -0,70).
-- Asymmetrisch und konzentriert: Long +152 066 €, Short +3 950 €; ohne die 10 besten Tage +5 512 €.
-- Die vor dem ersten Backtest fixierte Erstversion liegt bei +193 196 € (t 2,62); die Änderungen danach sind unten dokumentiert.
+- "Always long" makes +196,159 € uncapped and +10,323 € with the spread capped at ±200 €/MWh: mostly spike premium. With capped spreads the model is ahead, but not significantly (t 1.23).
+- The edge comes from the NWP features: without them -45,139 € (t -0.70).
+- Asymmetric and concentrated: long +152,066 €, short +3,950 €; without the 10 best days +5,512 €.
+- The first version, fixed before the first backtest, comes to +193,196 € (t 2.62); the changes after that are documented below.
 
-**Einordnung:** Messbarer, aber schwacher Edge, statistisch nicht von einfachen Baselines zu trennen und abhängig von der Ausführungsqualität gegen den Index.
+**Assessment:** A measurable but weak edge, statistically not separable from simple baselines and dependent on execution quality against the index.
 
-![Kumulierter Netto-PnL, Modell gegen Baselines](reports/pnl.png)
+![Cumulative net PnL, model vs. baselines](reports/pnl.png)
 
-| Strategie | Netto € | €/MWh | t (HAC) | Max. DD € | Netto €, Spread ±200 gekappt |
+| Strategy | Net € | €/MWh | t (HAC) | Max DD € | Net €, spread capped ±200 |
 |---|---:|---:|---:|---:|---:|
-| **Modell** | +156 016 | +4,04 | 1,99 | -69 591 | +154 778 |
-| Immer long | +196 159 | +2,42 | 1,30 | -129 624 | +10 323 |
-| Immer short | -439 519 | -5,42 | -2,92 | -490 198 | -253 683 |
-| Vorzeichen je Viertelstunde (28 T) | +101 044 | +1,25 | 1,12 | -57 401 | +38 529 |
-| Letztes bekanntes Vorzeichen | +39 512 | +0,49 | 0,43 | -66 427 | -31 676 |
+| **Model** | +156,016 | +4.04 | 1.99 | -69,591 | +154,778 |
+| Always long | +196,159 | +2.42 | 1.30 | -129,624 | +10,323 |
+| Always short | -439,519 | -5.42 | -2.92 | -490,198 | -253,683 |
+| Sign per quarter hour (28 d) | +101,044 | +1.25 | 1.12 | -57,401 | +38,529 |
+| Last known sign | +39,512 | +0.49 | 0.43 | -66,427 | -31,676 |
 
-**Robustheit** (Auszug; gleiche Splits, gleiche Kosten):
+**Robustness** (excerpt; same splits, same costs):
 
-| Variante | Netto € | t (HAC) |
+| Variant | Net € | t (HAC) |
 |---|---:|---:|
-| Erstversion (vor dem ersten Backtest fixiert) | +193 196 | 2,62 |
-| **Hauptmodell** | +156 016 | 1,99 |
-| mit DA-Lastprognose als Feature | +170 670 | 2,22 |
-| ohne NWP-Features | -45 139 | -0,70 |
-| NWP nur im Vintage des Previous-Runs-Archivs | +135 880 | 1,73 |
-| fixe Schwelle 2 €/MWh statt Auswahl | +34 947 | 0,28 |
-| Teststart Dezember 2025 | +134 315 | 1,67 |
-| Einzel-Fit statt Seed-Mittel (Seeds 0–4) | +35 233 bis +145 396 | 0,45 bis 1,90 |
+| First version (fixed before the first backtest) | +193,196 | 2.62 |
+| **Main model** | +156,016 | 1.99 |
+| with DA load forecast as a feature | +170,670 | 2.22 |
+| without NWP features | -45,139 | -0.70 |
+| NWP only at the vintage of the previous-runs archive | +135,880 | 1.73 |
+| fixed threshold 2 €/MWh instead of selection | +34,947 | 0.28 |
+| test start December 2025 | +134,315 | 1.67 |
+| Single fit instead of seed mean (seeds 0–4) | +35,233 to +145,396 | 0.45 to 1.90 |
 
-Alle 27 Varianten, Kostensensitivität, Long/Short, Monatswerte, Ex-post-Regression und Datenprüfung: [reports/REPORT.md](reports/REPORT.md).
+All 27 variants, cost sensitivity, long/short, monthly figures, ex-post regression and data check: [reports/REPORT.md](reports/REPORT.md).
 
-**Ex post:** 1 GW positiver Prognosefehler (Ist minus ÜNB-Day-Ahead-Prognose) verschiebt den Spread um -8,2 €/MWh Solar (t -14,1), -5,2 €/MWh Wind onshore (t -6,6), -6,0 €/MWh Wind offshore (t -5,6) (Spread auf ±200 €/MWh gekappt, Newey-West).
+**Ex post:** 1 GW of positive forecast error (actual minus TSO day-ahead forecast) moves the spread by -8.2 €/MWh for solar (t -14.1), -5.2 €/MWh for wind onshore (t -6.6), -6.0 €/MWh for wind offshore (t -5.6) (spread capped at ±200 €/MWh, Newey-West).
 
 <!-- RESULTS:END -->
 
@@ -93,7 +93,7 @@ Alle 27 Varianten, Kostensensitivität, Long/Short, Monatswerte, Ex-post-Regress
 |---|---|---|
 | DA prices DE-LU per quarter hour | ENTSO-E A44, without a key SMARD via Energy-Charts | 13:30 on the day before delivery; as a feature, the D-1 curve |
 | ID-AEP per quarter hour | netztransparenz.de (WebAPI or CSV download) | 00:00 on D+2 (conservative, observed: D+1); the latest label at decision time is D-3 |
-| NWP ICON-EU and ECMWF IFS at 16 points (hub-height wind, GHI, temperature, cloud cover) | [de-power-forecast-data](https://huggingface.co/datasets/akderekaan/de-power-forecast-data) (Open-Meteo) | per `available_at`, lead ≥ 24 h only; previous-runs archive up to 30 Sep 2026, complete runs from 10 Jun 2026 |
+| NWP ICON-EU and ECMWF IFS at 16 points (hub-height wind, GHI, temperature, cloud cover) | [de-power-forecast-data](https://huggingface.co/datasets/akderekaan/de-power-forecast-data) (Open-Meteo) | per `available_at`, lead ≥ 24 h only; previous-runs archive (a month's file arrives after the month ends); complete runs where the dataset has them (backfilled step by step, as of Dec 2026 ECMWF back to autumn 2025 and ICON-EU to April 2026), recorded live from 30 Sep 2026 |
 | Installed wind and PV capacity | Energy-Charts | month M−2 |
 | Actual generation (A75), TSO DA forecast wind/PV (A69, 18:00 D-1) | ENTSO-E via the dataset | ex post only, never as a feature |
 | Load and DA load forecast (A65) | ENTSO-E, without a key Energy-Charts | ex post only; not a feature, because publication and revision times can't be verified |
@@ -144,9 +144,11 @@ Alle 27 Varianten, Kostensensitivität, Long/Short, Monatswerte, Ex-post-Regress
   NWP of all vintages and variables. The features must stay identical. The day of the clock
   change (100 quarter hours) and an early live decision are checked too. A mutation test shows
   that the test catches planted bugs.
-- **NWP timestamps verified against the data:** archive values can be matched exactly to
-  individual model runs; none comes from a run with a shorter lead than stated. The measured
-  publication times of the runs recorded live are below the bounds used.
+- **NWP timestamps checked against the data:** most archive values can be matched exactly to a
+  single model run. A very small share comes from a run with a shorter lead than stated. For
+  ECMWF the measured publication times of the runs recorded live stay below the bound the archive
+  rows assume; for ICON-EU some runs came out later than that bound. Figures in the data check in
+  [reports/REPORT.md](reports/REPORT.md).
 - **Robustness:** every variant tested on the same splits: threshold rules, sizing, loss,
   regularization, bagging, a two-stage model on the TSO forecast errors, feature ablations, NWP
   vintage, test start, seeds. All of it in [reports/REPORT.md](reports/REPORT.md).
@@ -189,9 +191,10 @@ Alle 27 Varianten, Kostensensitivität, Long/Short, Monatswerte, Ex-post-Regress
    as in the backtest.
 
 Points 1–4 came up while checking the test results, points 5 and 6 in live operation; all of
-them are justified independently of the PnL. All three model changes raised the test PnL or left
-it unchanged. The first version is therefore reported in the results and in the robustness
-table, the old threshold rule as a separate variant. No further model changes are planned; from
+them are justified independently of the PnL. Whether the three model changes raised or lowered
+the test PnL can't be said: single models scatter by seed by a multiple of the differences
+(robustness table). The first version is reported in the results and in the robustness table,
+the old threshold rule as a separate variant. No further model changes are planned; from
 here on the live track record decides.
 
 At year end the obvious weak spots were run as variants: separate rules for long and short,
@@ -206,10 +209,35 @@ several are clearly worse. Details in
   Whether it is achievable can only be answered with order book data.
 - **Sample:** a good nine months out of sample, one seasonal cycle, fat tails. A t around 2 is
   not very solid.
-- **Profile:** the edge leans long and depends on a few spike days.
-- **NWP vintage not homogeneous:** from mid-June 2026 there are complete runs with fresher
-  forecasts, since October only those. The variant that cuts this back to the archive vintage is
-  close to the main result.
+- **Profile:** the edge leans long and depends on a few spike days. A single day can move the
+  headline by a six-figure amount; the results block shows the result without the ten best
+  days, the live block the result without the best day.
+- **Numerical sensitivity:** the result hinges on tiny numerical details. With pandas 3.0.2
+  instead of 3.1.2 the same backtest on the same data came out at +207.9k instead of +158.8k
+  (test to 4 Dec 2026). The features differ only in the fifth decimal, but 9 % of the quarter
+  hours end up on the other side of the threshold; random noise of 1e-7 on the features flips
+  about as many. Single fits with different seeds scatter even more (robustness table). The
+  headline number therefore carries an uncertainty of several tens of thousands of euros from computation alone.
+  Every package in `requirements.txt` is pinned so that the weekly run is reproducible; an update
+  is a change of its own, with the new backtest next to the old one.
+- **NWP vintage not homogeneous:** complete runs with fresher forecasts exist only for part of
+  the history and are backfilled step by step. Each backfill changes the features of those months
+  and with them the backtest numbers; every result carries the dataset revision (footer of
+  REPORT.md). The variant that cuts everything back to the archive vintage is in the robustness
+  table.
+- **Backtest and live see different weather data from October 2026 on.** Since 30 Sep 2026
+  every model run is recorded live. The previous-runs archive for a month still lands in the
+  dataset after the month has ended, and the backtest uses it for those days as well; for some
+  hours it pushes the recorded runs aside. Live only has the archive for months that had ended
+  before its monthly fit, and never for the day it trades. The archive values are forecasts that
+  were out before the decision according to their timestamps, so this is not lookahead, but it
+  is not exactly what live saw: in November cloud cover differed by up to 13 percentage points
+  and temperature by up to 1.2 °C. Because the model is so sensitive, that is enough to flip
+  the monthly threshold: for December 2026 live chose 5 €/MWh, the backtest 20 (run of 6 Dec)
+  and 15 (data as of 10 Dec). Dropping the archive from October on would make the data match
+  but moves the result just as much the other way: the December threshold becomes 30 and the
+  backtest no longer trades 7 Dec (+142k in the version with the archive). For October onwards
+  the live track record is the reference, not the backtest.
 - **A signal, not a trading system:** the setup tests whether an edge exists. For trading it
   lacks a calibration of the forecast to the expected spread (on average only about a quarter of
   the forecast deviation materializes), position sizing by expected value and risk, limits, and

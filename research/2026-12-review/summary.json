@@ -7,7 +7,7 @@
  "variants": [
   {
    "key": "main",
-   "label": "Hauptmodell (Startwerte 0–4)",
+   "label": "main model (seeds 0–4)",
    "net_eur": 149279.0,
    "eur_per_mwh": 3.88,
    "mwh": 38462.5,
@@ -25,7 +25,7 @@
   },
   {
    "key": "seeds_5_9",
-   "label": "Hauptmodell, Startwerte 5–9 (Rauschmaß)",
+   "label": "main model, seeds 5–9 (noise check)",
    "net_eur": 135268.0,
    "eur_per_mwh": 3.16,
    "mwh": 42750.0,
@@ -43,7 +43,7 @@
   },
   {
    "key": "seeds_10_14",
-   "label": "Hauptmodell, Startwerte 10–14 (Rauschmaß)",
+   "label": "main model, seeds 10–14 (noise check)",
    "net_eur": 126226.0,
    "eur_per_mwh": 3.37,
    "mwh": 37422.5,
@@ -61,7 +61,7 @@
   },
   {
    "key": "long_only",
-   "label": "nur Long-Signale (Schwelle auf Long-PnL gewählt)",
+   "label": "long signals only (threshold chosen on long PnL)",
    "net_eur": 132964.0,
    "eur_per_mwh": 4.54,
    "mwh": 29287.5,
@@ -79,7 +79,7 @@
   },
   {
    "key": "split",
-   "label": "getrennte Schwellen long/short, „nie“ erlaubt (schon im Repo)",
+   "label": "separate thresholds long/short, \"never\" allowed (already in the repo)",
    "net_eur": 107396.0,
    "eur_per_mwh": 2.89,
    "mwh": 37200.0,
@@ -97,7 +97,7 @@
   },
   {
    "key": "calibrated",
-   "label": "Kalibrierung je Richtung (Achsenabschnitt + Steigung)",
+   "label": "calibration per direction (intercept + slope)",
    "net_eur": 75192.0,
    "eur_per_mwh": 1.6,
    "mwh": 47127.5,
@@ -115,7 +115,7 @@
   },
   {
    "key": "hl_30",
-   "label": "Recency-Gewichtung, Halbwertszeit 30 Tage",
+   "label": "recency weighting, half-life 30 days",
    "net_eur": 50982.0,
    "eur_per_mwh": 1.25,
    "mwh": 40870.0,
@@ -133,7 +133,7 @@
   },
   {
    "key": "hl_60",
-   "label": "Recency-Gewichtung, Halbwertszeit 60 Tage",
+   "label": "recency weighting, half-life 60 days",
    "net_eur": 115258.0,
    "eur_per_mwh": 2.6,
    "mwh": 44317.5,
@@ -151,7 +151,7 @@
   },
   {
    "key": "hl_90",
-   "label": "Recency-Gewichtung, Halbwertszeit 90 Tage",
+   "label": "recency weighting, half-life 90 days",
    "net_eur": 161669.0,
    "eur_per_mwh": 3.67,
    "mwh": 44037.5,
@@ -169,7 +169,7 @@
   },
   {
    "key": "hl_180",
-   "label": "Recency-Gewichtung, Halbwertszeit 180 Tage",
+   "label": "recency weighting, half-life 180 days",
    "net_eur": 188188.0,
    "eur_per_mwh": 4.66,
    "mwh": 40422.5,
@@ -187,7 +187,7 @@
   },
   {
    "key": "win_60",
-   "label": "rollierendes Fenster 60 Tage",
+   "label": "rolling window 60 days",
    "net_eur": 23932.0,
    "eur_per_mwh": 0.58,
    "mwh": 41425.0,
@@ -205,7 +205,7 @@
   },
   {
    "key": "win_90",
-   "label": "rollierendes Fenster 90 Tage",
+   "label": "rolling window 90 days",
    "net_eur": 82511.0,
    "eur_per_mwh": 3.1,
    "mwh": 26637.5,
@@ -223,7 +223,7 @@
   },
   {
    "key": "win_180",
-   "label": "rollierendes Fenster 180 Tage",
+   "label": "rolling window 180 days",
    "net_eur": 113035.0,
    "eur_per_mwh": 2.75,
    "mwh": 41052.5,
@@ -241,7 +241,7 @@
   },
   {
    "key": "bias_7",
-   "label": "tägliche Bias-Korrektur, letzte 7 bekannte Tage",
+   "label": "daily bias correction, last 7 known days",
    "net_eur": 26080.0,
    "eur_per_mwh": 0.63,
    "mwh": 41227.5,
@@ -259,7 +259,7 @@
   },
   {
    "key": "bias_14",
-   "label": "tägliche Bias-Korrektur, letzte 14 bekannte Tage",
+   "label": "daily bias correction, last 14 known days",
    "net_eur": 67676.0,
    "eur_per_mwh": 1.7,
    "mwh": 39717.5,
@@ -277,7 +277,7 @@
   },
   {
    "key": "no_winsor",
-   "label": "Trainingsziel nicht winsorisiert",
+   "label": "training target not winsorized",
    "net_eur": 96472.0,
    "eur_per_mwh": 2.06,
    "mwh": 46895.0,
@@ -295,7 +295,7 @@
   },
   {
    "key": "short_q80",
-   "label": "Short nur, wenn auch das 80-%-Quantil < 0",
+   "label": "short only if the 80 % quantile is below 0 as well",
    "net_eur": 134432.0,
    "eur_per_mwh": 4.32,
    "mwh": 31145.0,
@@ -313,7 +313,7 @@
   },
   {
    "key": "signal_size",
-   "label": "Größe nach Signalstärke 10–20 MW (schon im Repo)",
+   "label": "size by signal strength 10–20 MW (already in the repo)",
    "net_eur": 264590.0,
    "eur_per_mwh": 3.38,
    "mwh": 78395.6,
@@ -331,7 +331,7 @@
   },
   {
    "key": "with_load",
-   "label": "mit DA-Lastprognose (schon im Repo)",
+   "label": "with DA load forecast (already in the repo)",
    "net_eur": 120055.0,
    "eur_per_mwh": 2.97,
    "mwh": 40397.5,
@@ -349,7 +349,7 @@
   },
   {
    "key": "hl_180_s5_9",
-   "label": "Recency 180 Tage, Startwerte 5–9",
+   "label": "recency 180 days, seeds 5–9",
    "net_eur": 131683.0,
    "eur_per_mwh": 3.11,
    "mwh": 42320.0,
@@ -367,7 +367,7 @@
   },
   {
    "key": "hl_180_s10_14",
-   "label": "Recency 180 Tage, Startwerte 10–14",
+   "label": "recency 180 days, seeds 10–14",
    "net_eur": 148492.0,
    "eur_per_mwh": 3.75,
    "mwh": 39627.5,
@@ -385,7 +385,7 @@
   },
   {
    "key": "main_drop_shorts",
-   "label": "Hauptmodell, Shorts weggelassen (Schwellen unverändert)",
+   "label": "main model, shorts dropped (thresholds unchanged)",
    "net_eur": 169620.0,
    "eur_per_mwh": 6.72,
    "mwh": 25247.5,

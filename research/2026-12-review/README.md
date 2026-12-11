@@ -37,12 +37,16 @@ of this.
 Same walk-forward, same features, costs and threshold rule as in the backtest. Test period
 1 Jan – 29 Nov 2026 (333 days), weather data at the revision of the published backtest
 (`f0120d10`), prices and ID-AEP reloaded on 6 Dec 2026. With that the main model comes to
-+149,279 € instead of +144,647 € in the backtest of 1 Dec; the difference is down to the data
-state. All variants run on exactly this data and are compared day by day against the main model,
-t per Newey-West as in the report.
++149,279 € instead of +144,647 € in the backtest of 1 Dec. The difference is not the data but
+the pandas version: this review ran with pandas 3.0.2, the backtest on GitHub with 3.1. With the
+same package versions as there, the same run gives +144,470 €; the features differ between the
+versions only in the fifth decimal. All variants run in the same environment on the same data
+and are compared day by day against the main model, t per Newey-West as in the report. The
+comparisons therefore hold; the absolute level differs from the published backtest.
 
-For scale: the same main model with other seeds lands 14k and 23k lower. Differences of that
-size are estimation noise. On top of that, these are 17 variants on the same period. That the
+For scale: the same main model with other seeds lands 14k and 23k lower. Extended to 4 Dec,
+switching from pandas 3.1.2 to 3.0.2 alone moves the result from +158.8k to +207.9k; 9 % of the
+quarter hours end up on the other side. Differences of that size are estimation noise. On top of that, these are 17 variants on the same period. That the
 best of them reaches a t of around 1.3 against the main model by chance is to be expected.
 
 ## Results
@@ -129,7 +133,11 @@ shadow model on live data, instead of being picked on this test period.
 
 ## Reproduction
 
+The numbers above were computed with pandas 3.0.2. With the pinned versions from
+`requirements.txt` the level is different; the comparisons were not rerun.
+
 ```bash
+pip install -r requirements.txt
 export DPS_HF_REVISION=f0120d104201867db5183023dea73470348f32c8
 python -m dps fetch --full
 PYTHONPATH=. python research/2026-12-review/variants.py              # all variants, about 75 minutes

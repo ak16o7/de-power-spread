@@ -51,8 +51,8 @@ def test_report_renders(planted):
     (root / "README.md").write_text("x\n<!-- RESULTS:START -->\n<!-- RESULTS:END -->\n")
     body = report.run()
     assert (Path(root) / "reports" / "pnl.png").stat().st_size > 10_000
-    assert "Modell" in body and "nan" not in body.lower()
-    assert "Modell" in (root / "README.md").read_text()
+    assert "Model" in body and "nan" not in body.lower()
+    assert "Model" in (root / "README.md").read_text()
 
 
 def test_live_signal_window_and_settlement(planted, monkeypatch):
@@ -162,7 +162,7 @@ def test_signal_finished_after_the_window_is_not_counted(planted, monkeypatch):
     (root / "README.md").write_text("x\n<!-- LIVE:START -->\n<!-- LIVE:END -->\n")
     settled = live.settle()
     assert settled["settled_days"] == 0 and settled["net_eur"] == 0.0
-    assert "nicht gezählt" in (root / "live_late" / "SUMMARY.md").read_text()
+    assert "not counted" in (root / "live_late" / "SUMMARY.md").read_text()
 
 
 def test_status_gate(planted, monkeypatch):
@@ -185,7 +185,7 @@ def test_days_without_signal_are_listed():
     assert live.missing_days(have, after) == ["2026-10-11", "2026-10-13"]
     assert live.missing_days([], after) == []
     md = live.live_markdown(pd.DataFrame(columns=["day", "late", "net_eur", "mwh"]), [], ["2026-10-11"])
-    assert "Kein Signal" in md and "2026-10-11" in md
+    assert "No signal" in md and "2026-10-11" in md
 
 
 def test_robustness_main_row_equals_backtest(planted):
@@ -198,7 +198,7 @@ def test_robustness_main_row_equals_backtest(planted):
     assert rows["main"]["t_daily_hac"] == bt["strategies"]["model"]["t_daily_hac"]
     assert rows["no_weather"]["net_eur"] < rows["main"]["net_eur"]   # the planted signal lives in the weather
     md = robustness.markdown(rob)
-    assert "Hauptmodell" in md and "ohne Wetter" in md and "nan" not in md.lower()
+    assert "main model" in md and "without weather" in md and "nan" not in md.lower()
 
 
 def test_weather_gaps_note_missing_runs():
@@ -211,7 +211,7 @@ def test_weather_gaps_note_missing_runs():
     ok = {"icon_eu": pd.Timestamp("2026-12-01T06:00Z"), "ecmwf_ifs": pd.Timestamp("2026-12-01T00:00Z")}
     assert live.weather_gaps(cet, ok) == []
     gaps = live.weather_gaps(cet, {"icon_eu": pd.Timestamp("2026-11-30T21:00Z"), "ecmwf_ifs": None})
-    assert gaps == ["icon_eu: Lauf 01.12. 03 UTC fehlt, neuester 30.11. 21 UTC",
-                    "ecmwf_ifs: Lauf 01.12. 00 UTC fehlt, neuester keiner"]
+    assert gaps == ["icon_eu: run 01 Dec 03 UTC missing, newest 30 Nov 21 UTC",
+                    "ecmwf_ifs: run 01 Dec 00 UTC missing, newest none"]
     md = live.live_markdown(pd.DataFrame(columns=["day", "late", "net_eur", "mwh"]), [], [], {"2026-12-02": gaps[0]})
-    assert "Wetterlauf fehlte" in md and "2026-12-02" in md
+    assert "Weather run missing" in md and "2026-12-02" in md
