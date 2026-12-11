@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-11T04:40:09.822158+00:00",
+ "generated_at": "2026-12-06T07:07:27.611032+00:00",
  "weather": [
   {
    "model": "icon_eu",
@@ -33,7 +33,7 @@
     }
    },
    "live_publication_delay_h": {
-    "runs": 551,
+    "runs": 522,
     "min": 2.82,
     "max": 5.81,
     "assumed_for_archive": 4.5
@@ -71,7 +71,7 @@
     }
    },
    "live_publication_delay_h": {
-    "runs": 290,
+    "runs": 270,
     "min": 5.95,
     "max": 8.16,
     "assumed_for_archive": 8.5
@@ -79,6 +79,6 @@
   }
  ],
  "hf_revisions": [
-  "26ab8421347f4c0e312d195ebfb7e52f2a2c1384"
+  "fde96e730ee02d9715e04788d8f713ccd05a3611"
  ]
 }
