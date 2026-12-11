@@ -69,8 +69,9 @@ def fit(df: pd.DataFrame, lags: int = 96) -> dict | None:
 
 
 def run(start: date | None = None, end: date | None = None) -> dict:
+    config.HF_REVISION = config.BACKTEST_HF_REVISION     # same data as the backtest
     start = start or config.START
-    end = end or now().tz_convert(BERLIN).date()
+    end = end or min(config.LIVE_START, now().tz_convert(BERLIN).date())
     df = panel.build(start, end, with_fundamentals=True)
     hours = pd.DatetimeIndex(df.index).tz_convert(BERLIN).hour
     out = {"generated_at": now().isoformat(), "period": {"from": str(start), "to": str(end)},
@@ -89,16 +90,16 @@ def run(start: date | None = None, end: date | None = None) -> dict:
 
 def markdown(res: dict) -> str:
     if not res or not res.get("all"):
-        return "_Noch keine Daten für die Erklär-Regression._\n"
-    label = {"const": "Konstante", "err_solar": "Solar", "err_wind_on": "Wind an Land",
-             "err_wind_off": "Wind auf See", "err_load": "Last"}
+        return "_No data for the ex-post regression yet._\n"
+    label = {"const": "Constant", "err_solar": "Solar", "err_wind_on": "Wind onshore",
+             "err_wind_off": "Wind offshore", "err_load": "Load"}
     capped = (res.get("all_capped") or {}).get("coef", {})
     cap = res.get("capped_eur_mwh")
-    cap_head = f" gekappt ±{cap:.0f} | t |" if capped else ""
-    lines = ["| Fehler (Ist − ÜNB-DA), je GW | €/MWh Spread | t |" + cap_head + " " + " | ".join(res["dayparts"]) + " |",
+    cap_head = f" capped ±{cap:.0f} | t |" if capped else ""
+    lines = ["| Error (actual − TSO DA), per GW | €/MWh spread | t |" + cap_head + " " + " | ".join(res["dayparts"]) + " |",
              "|---|---:|---:|" + ("---:|---:|" if capped else "") + "---:|" * len(res["dayparts"])]
-    def num(x, fmt):   # German decimal comma
-        return "–" if x is None or x != x else format(x, fmt).replace(".", ",")
+    def num(x, fmt):
+        return "–" if x is None or x != x else format(x, fmt)
     for k, v in res["all"]["coef"].items():
         cells = []
         for part in res["dayparts"].values():
@@ -108,11 +109,11 @@ def markdown(res: dict) -> str:
         cap_cells = (f"{num(cc['eur_mwh_per_gw'], '+.2f')} | {num(cc['t'], '.1f')} | " if cc else "– | – | ") if capped else ""
         lines.append(f"| {label.get(k, k)} | {num(v['eur_mwh_per_gw'], '+.2f')} | {num(v['t'], '.1f')} | "
                      + cap_cells + " | ".join(cells) + " |")
-    n = f"{res['all']['n']:,}".replace(",", "\u202f")
-    r2c = f", gekappt {num(res['all_capped']['r2'], '.2f')}" if capped else ""
-    lines.append(f"\nn = {n} Viertelstunden, R² = {num(res['all']['r2'], '.2f')}{r2c}. "
-                 "t mit Newey-West-Standardfehlern (Lags: ein Tag). „Gekappt“: Spread auf ±"
-                 f"{cap or 0:.0f} €/MWh begrenzt, damit wenige Preisspitzen die Schätzung nicht dominieren. "
-                 "Spalten rechts: getrennte Regressionen je Tageszeit (ungekappt); „–“: Fehler schwankt dort "
-                 f"zu wenig (Standardabweichung unter {MIN_STD_MW:.0f} MW) für eine sinnvolle Steigung.")
+    n = f"{res['all']['n']:,}"
+    r2c = f", capped {num(res['all_capped']['r2'], '.2f')}" if capped else ""
+    lines.append(f"\nn = {n} quarter hours, R² = {num(res['all']['r2'], '.2f')}{r2c}. "
+                 "t with Newey-West standard errors (lags: one day). \"Capped\": spread limited to ±"
+                 f"{cap or 0:.0f} €/MWh so that a few price spikes don't dominate the estimate. "
+                 "Columns on the right: separate regressions per time of day (uncapped); \"–\": the error "
+                 f"varies too little there (standard deviation below {MIN_STD_MW:.0f} MW) for a meaningful slope.")
     return "\n".join(lines) + "\n"

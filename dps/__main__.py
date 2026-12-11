@@ -7,6 +7,7 @@
   robustness every variant tried, same walk-forward -> reports/robustness.json
   checks     are the weather time stamps true? archive vs. recorded runs -> reports/checks.json
   run        explain + backtest (+ robustness with --robustness) + report
+  verify     rerun the frozen backtest; fails if any number differs from reports/backtest.json
   status     live: is a signal due now? (exists / too early / too late / due)
   signal     live: tomorrow's positions -> signals/YYYY-MM-DD.csv (11:10-11:50 local)
   settle     live: book signals whose ID-AEP is out -> live/ledger.csv, README
@@ -65,10 +66,11 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--start")
         p.add_argument("--end", help="exclusive delivery day")
         if name == "run":
-            p.add_argument("--robustness", action="store_true", help="also rerun every variant and the data checks (~1 h)")
+            p.add_argument("--robustness", action="store_true", help="also the sensitivity runs and the data check")
         if name == "robustness":
             p.add_argument("--only", nargs="*", help="variant keys")
     sub.add_parser("report")
+    sub.add_parser("verify")
     sub.add_parser("checks")
     st = sub.add_parser("status")
     st.add_argument("--github-output", action="store_true", help="append due=true|false to $GITHUB_OUTPUT")
@@ -101,6 +103,11 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd in ("report", "run"):
         from . import report
         report.run()
+    if a.cmd == "verify":
+        from . import backtest
+        diff = backtest.verify()
+        print("\n".join(diff) if diff else "backtest reproduced: every number matches reports/backtest.json")
+        return 1 if diff else 0
     if a.cmd == "status":
         from . import live
         st = live.status()

@@ -41,6 +41,14 @@ def dataset(start: date, end: date, as_of: pd.Timestamp | None = None, use_load_
     return df, cols
 
 
+def frozen_window(end: date | None = None) -> tuple[date, date]:
+    """Backtest window [START, end) and data: never past the live start, always the fixed
+    dataset revision. Used by the backtest, the sensitivity runs, the ex-post regression and
+    the data check."""
+    config.HF_REVISION = config.BACKTEST_HF_REVISION
+    return config.START, end or min(config.LIVE_START, default_end())
+
+
 def default_end() -> date:
     """Day after the newest delivery day whose ID-AEP is both stored and known by now."""
     today = now().tz_convert(BERLIN).date()
@@ -135,7 +143,8 @@ def scorecard(by: dict[str, pd.DataFrame], test_days: list) -> dict:
         d = metrics.daily(g, test_days)
         row = {"top10_qh_net_eur": round(float(g.reindex(g["net"].abs().sort_values(ascending=False).index)["net"]
                                                 .head(10).sum()), 0),
-               f"without_best_{BEST_DAYS}_days_eur": round(float(d.sort_values(ascending=False).iloc[BEST_DAYS:].sum()), 0)}
+               f"without_best_{BEST_DAYS}_days_eur": round(float(d.sort_values(ascending=False).iloc[BEST_DAYS:].sum()), 0),
+               "best_day": {"day": str(d.idxmax()), "net_eur": round(float(d.max()), 0)} if len(d) else None}
         for cap in config.SPIKE_CAPS:
             gc = capped(g, cap)
             row[str(int(cap))] = {"net_eur": round(float(gc["net"].sum()), 0),
@@ -186,8 +195,8 @@ def provenance() -> dict:
 
 
 def run(start: date | None = None, end: date | None = None) -> dict:
-    start = start or config.START
-    end = end or default_end()
+    s0, end = frozen_window(end)
+    start = start or s0
     if end <= start:
         raise RuntimeError(f"nothing to backtest: {start}..{end}")
     df, cols = dataset(start, end)
@@ -237,3 +246,31 @@ def run(start: date | None = None, end: date | None = None) -> dict:
         LOG.info("%-16s net %10.0f EUR  %6s EUR/MWh  t %5s  maxDD %8.0f", s, v["net_eur"], v["eur_per_mwh"],
                  v["t_daily_hac"], v["max_drawdown_eur"])
     return out
+
+
+def _numbers(d, path=""):
+    if isinstance(d, dict):
+        for k, v in d.items():
+            if k not in ("generated_at", "provenance"):
+                yield from _numbers(v, f"{path}.{k}")
+    elif isinstance(d, list):
+        for i, v in enumerate(d):
+            yield from _numbers(v, f"{path}[{i}]")
+    else:
+        yield path, d
+
+
+def verify() -> list[str]:
+    """Rerun the frozen backtest and list every value that differs from reports/backtest.json."""
+    import tempfile
+    published = json.loads((Path(config.REPORTS_DIR) / "backtest.json").read_text())
+    keep = config.REPORTS_DIR
+    with tempfile.TemporaryDirectory() as tmp:
+        config.REPORTS_DIR = tmp
+        try:
+            fresh = run()
+        finally:
+            config.REPORTS_DIR = keep
+    a, b = dict(_numbers(published)), dict(_numbers(json.loads(json.dumps(fresh, default=str))))
+    return [f"{k}: published {a.get(k)!r}, rerun {b.get(k)!r}" for k in sorted(set(a) | set(b)) if a.get(k) != b.get(k)]
+

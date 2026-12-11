@@ -1,217 +1,217 @@
 {
- "generated_at": "2026-12-06T06:02:34.649236+00:00",
+ "generated_at": "2026-12-11T04:27:11.720482+00:00",
  "period": {
   "from": "2025-10-01",
-  "to": "2026-12-06"
+  "to": "2026-10-10"
  },
  "units": "EUR/MWh of spread (ID-AEP - day-ahead) per GW of forecast error (actual - TSO day-ahead)",
  "all": {
-  "n": 41380,
-  "r2": 0.03,
+  "n": 35904,
+  "r2": 0.024,
   "coef": {
    "const": {
-    "eur_mwh_per_gw": 4.674,
-    "se": 1.409,
-    "t": 3.32
+    "eur_mwh_per_gw": 4.767,
+    "se": 1.442,
+    "t": 3.31
    },
    "err_solar": {
-    "eur_mwh_per_gw": -8.441,
-    "se": 1.254,
-    "t": -6.73
+    "eur_mwh_per_gw": -7.906,
+    "se": 1.292,
+    "t": -6.12
    },
    "err_wind_on": {
-    "eur_mwh_per_gw": -4.222,
-    "se": 2.031,
-    "t": -2.08
+    "eur_mwh_per_gw": -3.748,
+    "se": 2.236,
+    "t": -1.68
    },
    "err_wind_off": {
-    "eur_mwh_per_gw": -6.989,
-    "se": 2.231,
-    "t": -3.13
+    "eur_mwh_per_gw": -5.836,
+    "se": 2.779,
+    "t": -2.1
    },
    "err_load": {
-    "eur_mwh_per_gw": 0.851,
-    "se": 0.581,
-    "t": 1.46
+    "eur_mwh_per_gw": 0.854,
+    "se": 0.629,
+    "t": 1.36
    }
   }
  },
  "dayparts": {
   "00-06": {
-   "n": 10348,
-   "r2": 0.174,
+   "n": 8976,
+   "r2": 0.178,
    "coef": {
     "const": {
-     "eur_mwh_per_gw": 4.719,
-     "se": 0.757,
-     "t": 6.24
+     "eur_mwh_per_gw": 4.702,
+     "se": 0.777,
+     "t": 6.05
     },
     "err_wind_on": {
-     "eur_mwh_per_gw": -6.067,
-     "se": 0.554,
-     "t": -10.95
+     "eur_mwh_per_gw": -6.292,
+     "se": 0.548,
+     "t": -11.47
     },
     "err_wind_off": {
-     "eur_mwh_per_gw": -9.432,
-     "se": 1.12,
-     "t": -8.42
+     "eur_mwh_per_gw": -9.286,
+     "se": 1.136,
+     "t": -8.17
     },
     "err_load": {
-     "eur_mwh_per_gw": -0.404,
-     "se": 0.32,
-     "t": -1.26
+     "eur_mwh_per_gw": -0.502,
+     "se": 0.331,
+     "t": -1.51
     }
    }
   },
   "06-10": {
-   "n": 6896,
-   "r2": 0.051,
+   "n": 5984,
+   "r2": 0.045,
    "coef": {
     "const": {
-     "eur_mwh_per_gw": 4.967,
-     "se": 1.588,
-     "t": 3.13
+     "eur_mwh_per_gw": 4.784,
+     "se": 1.735,
+     "t": 2.76
     },
     "err_solar": {
-     "eur_mwh_per_gw": -11.716,
-     "se": 1.182,
-     "t": -9.91
+     "eur_mwh_per_gw": -11.426,
+     "se": 1.212,
+     "t": -9.43
     },
     "err_wind_on": {
-     "eur_mwh_per_gw": -6.962,
-     "se": 1.434,
-     "t": -4.85
-    },
-    "err_wind_off": {
-     "eur_mwh_per_gw": -9.526,
-     "se": 2.272,
+     "eur_mwh_per_gw": -6.843,
+     "se": 1.632,
      "t": -4.19
     },
+    "err_wind_off": {
+     "eur_mwh_per_gw": -8.525,
+     "se": 2.92,
+     "t": -2.92
+    },
     "err_load": {
-     "eur_mwh_per_gw": -0.685,
-     "se": 0.419,
-     "t": -1.63
+     "eur_mwh_per_gw": -0.945,
+     "se": 0.432,
+     "t": -2.19
     }
    }
   },
   "10-16": {
-   "n": 10344,
-   "r2": 0.045,
+   "n": 8976,
+   "r2": 0.043,
    "coef": {
     "const": {
-     "eur_mwh_per_gw": 8.323,
-     "se": 1.956,
-     "t": 4.26
+     "eur_mwh_per_gw": 10.166,
+     "se": 2.704,
+     "t": 3.76
     },
     "err_solar": {
-     "eur_mwh_per_gw": -8.153,
-     "se": 1.378,
-     "t": -5.92
+     "eur_mwh_per_gw": -7.737,
+     "se": 1.371,
+     "t": -5.64
     },
     "err_wind_on": {
-     "eur_mwh_per_gw": 3.395,
-     "se": 4.802,
-     "t": 0.71
+     "eur_mwh_per_gw": 4.765,
+     "se": 5.273,
+     "t": 0.9
     },
     "err_wind_off": {
-     "eur_mwh_per_gw": -4.294,
-     "se": 4.245,
-     "t": -1.01
+     "eur_mwh_per_gw": -3.325,
+     "se": 4.914,
+     "t": -0.68
     },
     "err_load": {
-     "eur_mwh_per_gw": 1.432,
-     "se": 1.004,
-     "t": 1.43
+     "eur_mwh_per_gw": 1.682,
+     "se": 1.166,
+     "t": 1.44
     }
    }
   },
   "16-20": {
-   "n": 6896,
-   "r2": 0.043,
+   "n": 5984,
+   "r2": 0.041,
    "coef": {
     "const": {
-     "eur_mwh_per_gw": 1.208,
-     "se": 2.773,
-     "t": 0.44
+     "eur_mwh_per_gw": 2.143,
+     "se": 2.991,
+     "t": 0.72
     },
     "err_solar": {
-     "eur_mwh_per_gw": -7.528,
-     "se": 0.992,
-     "t": -7.59
+     "eur_mwh_per_gw": -7.608,
+     "se": 0.963,
+     "t": -7.9
     },
     "err_wind_on": {
-     "eur_mwh_per_gw": -7.389,
-     "se": 1.125,
-     "t": -6.57
+     "eur_mwh_per_gw": -6.996,
+     "se": 1.184,
+     "t": -5.91
     },
     "err_wind_off": {
-     "eur_mwh_per_gw": -10.168,
-     "se": 3.153,
-     "t": -3.22
+     "eur_mwh_per_gw": -10.599,
+     "se": 3.754,
+     "t": -2.82
     },
     "err_load": {
-     "eur_mwh_per_gw": 2.596,
-     "se": 0.97,
-     "t": 2.68
+     "eur_mwh_per_gw": 2.483,
+     "se": 1.077,
+     "t": 2.31
     }
    }
   },
   "20-24": {
-   "n": 6896,
-   "r2": 0.034,
+   "n": 5984,
+   "r2": 0.03,
    "coef": {
     "const": {
-     "eur_mwh_per_gw": 10.008,
-     "se": 3.073,
-     "t": 3.26
+     "eur_mwh_per_gw": 9.354,
+     "se": 3.385,
+     "t": 2.76
     },
     "err_wind_on": {
-     "eur_mwh_per_gw": -11.068,
-     "se": 1.297,
-     "t": -8.54
+     "eur_mwh_per_gw": -11.136,
+     "se": 1.439,
+     "t": -7.74
     },
     "err_wind_off": {
-     "eur_mwh_per_gw": -9.044,
-     "se": 3.015,
-     "t": -3.0
+     "eur_mwh_per_gw": -8.294,
+     "se": 3.614,
+     "t": -2.29
     },
     "err_load": {
-     "eur_mwh_per_gw": -0.422,
-     "se": 0.889,
-     "t": -0.47
+     "eur_mwh_per_gw": -0.168,
+     "se": 1.2,
+     "t": -0.14
     }
    }
   }
  },
  "capped_eur_mwh": 200.0,
  "all_capped": {
-  "n": 41380,
-  "r2": 0.124,
+  "n": 35904,
+  "r2": 0.117,
   "coef": {
    "const": {
-    "eur_mwh_per_gw": 2.554,
-    "se": 0.869,
-    "t": 2.94
+    "eur_mwh_per_gw": 1.947,
+    "se": 0.854,
+    "t": 2.28
    },
    "err_solar": {
-    "eur_mwh_per_gw": -8.185,
-    "se": 0.582,
-    "t": -14.07
+    "eur_mwh_per_gw": -7.644,
+    "se": 0.59,
+    "t": -12.95
    },
    "err_wind_on": {
-    "eur_mwh_per_gw": -5.211,
-    "se": 0.785,
-    "t": -6.64
+    "eur_mwh_per_gw": -4.879,
+    "se": 0.809,
+    "t": -6.03
    },
    "err_wind_off": {
-    "eur_mwh_per_gw": -6.003,
-    "se": 1.079,
-    "t": -5.56
+    "eur_mwh_per_gw": -4.614,
+    "se": 1.228,
+    "t": -3.76
    },
    "err_load": {
-    "eur_mwh_per_gw": 0.244,
-    "se": 0.288,
-    "t": 0.85
+    "eur_mwh_per_gw": -0.031,
+    "se": 0.292,
+    "t": -0.11
    }
   }
  }

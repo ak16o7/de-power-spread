@@ -113,8 +113,8 @@ def weather_gaps(as_of: pd.Timestamp, newest: dict[str, pd.Timestamp | None]) ->
     for m, have in newest.items():
         want = expected_run(m, as_of)
         if have is None or have < want:
-            got = "keiner" if have is None else f"{have:%d.%m. %H} UTC"
-            out.append(f"{m}: Lauf {want:%d.%m. %H} UTC fehlt, neuester {got}")
+            got = "none" if have is None else f"{have:%d %b %H} UTC"
+            out.append(f"{m}: run {want:%d %b %H} UTC missing, newest {got}")
     return out
 
 
@@ -163,7 +163,7 @@ def signal(day: date | None = None, force: bool = False) -> dict:
     try:
         gaps = weather_gaps(as_of, {m: hf.newest_run(m, as_of) for m in config.WEATHER_MODELS})
     except Exception as exc:                         # a note must never stop the signal
-        gaps = [f"Prüfung der Wetterläufe fehlgeschlagen: {exc}"]
+        gaps = [f"weather run check failed: {exc}"]
     for g in gaps:
         LOG.warning("weather run missing: %s", g)
     out = pd.DataFrame({
@@ -255,7 +255,7 @@ def settle() -> dict:
     ledger.to_csv(live / "ledger.csv", index=False)
     missing = missing_days(signal_days, t)
     body = live_markdown(ledger, pending, missing, gaps)
-    (live / "SUMMARY.md").write_text("# Live-Track-Record\n\n" + body)
+    (live / "SUMMARY.md").write_text("# Live track record\n\n" + body)
     report.update_section(Path(config.README), "LIVE", body)
     counted = ledger[~ledger["late"].astype(bool)] if not ledger.empty else ledger
     return {"settled_days": int(len(counted)), "pending": pending, "missing": missing,
@@ -267,25 +267,27 @@ def live_markdown(ledger: pd.DataFrame, pending: list[str], missing: list[str] =
     f = report._fmt
     counted = ledger[~ledger["late"].astype(bool)] if not ledger.empty else ledger
     late = ledger[ledger["late"].astype(bool)] if not ledger.empty else ledger
-    late_note = f"\n\nNach 11:50 fertig und deshalb nicht gezählt: {', '.join(late['day'])}" if len(late) else ""
+    late_note = f"\n\nFinished after 11:50 and therefore not counted: {', '.join(late['day'])}" if len(late) else ""
     if missing:
-        late_note += ("\n\nKein Signal (kein Lauf rechtzeitig gestartet oder Data Guard, Grund im "
-                      f"Actions-Log): {', '.join(missing)}")
+        late_note += ("\n\nNo signal (no run started in time, or the data guard blocked; reason in the "
+                      f"Actions log): {', '.join(missing)}")
     if gaps:
-        late_note += ("\n\nWetterlauf fehlte beim Signal (gehandelt und gezählt, nur Hinweis): "
+        late_note += ("\n\nWeather run missing at signal time (traded and counted, note only): "
                       + ", ".join(f"{d} ({g})" for d, g in sorted(gaps.items())[-10:]))
     if counted.empty:
-        return ("_Noch kein abgerechneter Tag. Signale liegen in `signals/`, abgerechnet wird, "
-                "sobald der ID-AEP veröffentlicht ist._" + late_note
-                + (f"\n\nWarten auf ID-AEP: {', '.join(pending)}" if pending else "") + "\n")
+        return ("_No settled day yet. Signals are in `signals/`; they are settled once the ID-AEP is "
+                "published._" + late_note
+                + (f"\n\nWaiting for ID-AEP: {', '.join(pending)}" if pending else "") + "\n")
     d = counted.set_index("day")["net_eur"]
     cum = d.cumsum()
     mwh = float(counted["mwh"].sum())
     per = f" ({f(d.sum() / mwh, 2, True)} €/MWh)" if mwh else ""
-    lines = [f"{len(counted)} Tage abgerechnet ({counted['day'].min()} bis {counted['day'].max()}): "
-             f"netto {f(d.sum(), 0, True)} € auf {f(mwh)} MWh{per}. Tage im Plus: {int((d > 0).sum())} von {len(d)}. "
-             f"t (HAC): {f(metrics.hac_t(d.to_numpy()), 2)}. Max. Drawdown: {f(metrics.max_drawdown(d))} €.", "",
-             "| Liefertag | Signal fertig (UTC) | Viertelstunden | MWh | Netto € | kumuliert € |",
+    best = (f" Without the best day ({d.idxmax()}, {f(d.max(), 0, True)} €): {f(d.sum() - d.max(), 0, True)} €."
+            if len(d) > 1 else "")
+    lines = [f"{len(counted)} days settled ({counted['day'].min()} to {counted['day'].max()}): "
+             f"net {f(d.sum(), 0, True)} € on {f(mwh)} MWh{per}. Days in profit: {int((d > 0).sum())} of {len(d)}. "
+             f"t (HAC): {f(metrics.hac_t(d.to_numpy()), 2)}. Max drawdown: {f(metrics.max_drawdown(d))} €.{best}", "",
+             "| Delivery day | Signal ready (UTC) | Quarter hours | MWh | Net € | Cumulative € |",
              "|---|---|---:|---:|---:|---:|"]
     for _, r in counted.tail(14).iterrows():
         gen = pd.Timestamp(r["generated_at"]).tz_convert("UTC").strftime("%Y-%m-%d %H:%M")
@@ -294,5 +296,5 @@ def live_markdown(ledger: pd.DataFrame, pending: list[str], missing: list[str] =
     if late_note:
         lines.append("\n" + late_note.lstrip("\n"))
     if pending:
-        lines.append(f"\nWarten auf ID-AEP: {', '.join(pending)}")
+        lines.append(f"\nWaiting for ID-AEP: {', '.join(pending)}")
     return "\n".join(lines) + "\n"
