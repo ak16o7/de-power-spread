@@ -352,12 +352,12 @@ def readme_markdown(bt: dict, ex: dict | None, rob: dict | None, image: str = "r
         L += [f"| {label} | {_fmt(r['net_eur'], 0, True)} | {_fmt(r['t_daily_hac'], 2)} |" for label, r in rows]
         sets = [rv[k] for k in ("seeds_5_9", "seeds_10_14") if k in rv]
         if len(sets) == 2:
-            L.append(f"| Same model, other seeds (5–9 / 10–14) | {' / '.join(_fmt(r['net_eur'], 0, True) for r in sets)} | "
+            L.append(f"| Same model, retrained with different random seeds (2 reruns) | {' / '.join(_fmt(r['net_eur'], 0, True) for r in sets)} | "
                      f"{' / '.join(_fmt(r['t_daily_hac'], 2) for r in sets)} |")
         if single:
             n = [r["net_eur"] for r in single]
             t = [r["t_daily_hac"] for r in single if r["t_daily_hac"] is not None]
-            L.append(f"| Single fit instead of seed mean (seeds 0–4) | {_fmt(min(n), 0, True)} to {_fmt(max(n), 0, True)} | "
+            L.append(f"| One model instead of the average of five | {_fmt(min(n), 0, True)} to {_fmt(max(n), 0, True)} | "
                      f"{_fmt(min(t), 2)} to {_fmt(max(t), 2)} |")
         L.append(f"\nAll {len(rv)} variants, cost sensitivity, long/short, monthly figures, ex-post regression and "
                  "data check: [reports/REPORT.md](reports/REPORT.md).")

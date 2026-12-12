@@ -81,7 +81,7 @@ Same walk-forward, same costs. Every variant is here, including the bad ones. Ca
 | Variant | Net € | €/MWh | t | Spread capped ±200: net € (t) | t vs. sign per quarter hour | Long € | Short € |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | _Main model_ | | | | | | | |
-| **main model: no load forecast, mean of five seeds, threshold at least 2 €/MWh** | +133,198 | +3.75 | 1.77 | +139,540 (3.2) | 0.17 | +133,356 | -158 |
+| **main model: no load forecast, average of five models (random seeds 0–4, fixed in advance), threshold at least 2 €/MWh** | +133,198 | +3.75 | 1.77 | +139,540 (3.2) | 0.17 | +133,356 | -158 |
 | _Data_ | | | | | | | |
 | with load forecast | +112,544 | +3.40 | 1.54 | +121,519 (3.1) | -0.08 | +124,726 | -12,182 |
 | weather only as fresh as in the archive (complete runs cut back to its leads of 24–29 h and 48–53 h) | +101,530 | +2.54 | 1.53 | +99,154 (2.8) | -0.20 | +144,821 | -43,291 |
@@ -105,18 +105,18 @@ Same walk-forward, same costs. Every variant is here, including the bad ones. Ca
 | without the previous day's day-ahead prices | +174,118 | +4.68 | 2.42 | +110,029 (2.8) | 0.66 | +187,943 | -13,825 |
 | _Start month_ | | | | | | | |
 | test from December 2025 (59 instead of 60 training days required) (2025-12-01 to 2026-10-09) | +111,498 | +2.84 | 1.44 | +122,098 (2.7) | 0.16 | +124,522 | -13,024 |
-| _Seed_ | | | | | | | |
-| a single model instead of the mean, seed 0 | +150,733 | +4.43 | 1.93 | +118,730 (2.8) | 0.39 | +166,416 | -15,683 |
-| a single model instead of the mean, seed 1 | +92,218 | +2.64 | 1.24 | +111,590 (2.8) | -0.34 | +113,931 | -21,713 |
-| a single model instead of the mean, seed 2 | +126,909 | +3.16 | 1.75 | +133,519 (3.2) | 0.10 | +139,144 | -12,234 |
-| a single model instead of the mean, seed 3 | +144,127 | +3.84 | 1.92 | +141,049 (3.2) | 0.29 | +155,811 | -11,683 |
-| a single model instead of the mean, seed 4 | -7,548 | -0.30 | -0.11 | +73,407 (2.3) | -1.41 | +24,324 | -31,872 |
-| mean over seeds 5–9 | +101,451 | +2.43 | 1.16 | +123,623 (2.9) | -0.22 | +116,882 | -15,430 |
-| mean over seeds 10–14 | +112,055 | +3.14 | 1.29 | +118,402 (2.9) | -0.09 | +129,604 | -17,548 |
+| _Random seed_ | | | | | | | |
+| one model instead of the average of five, random seed 0 | +150,733 | +4.43 | 1.93 | +118,730 (2.8) | 0.39 | +166,416 | -15,683 |
+| one model instead of the average of five, random seed 1 | +92,218 | +2.64 | 1.24 | +111,590 (2.8) | -0.34 | +113,931 | -21,713 |
+| one model instead of the average of five, random seed 2 | +126,909 | +3.16 | 1.75 | +133,519 (3.2) | 0.10 | +139,144 | -12,234 |
+| one model instead of the average of five, random seed 3 | +144,127 | +3.84 | 1.92 | +141,049 (3.2) | 0.29 | +155,811 | -11,683 |
+| one model instead of the average of five, random seed 4 | -7,548 | -0.30 | -0.11 | +73,407 (2.3) | -1.41 | +24,324 | -31,872 |
+| same model, retrained with random seeds 5–9 | +101,451 | +2.43 | 1.16 | +123,623 (2.9) | -0.22 | +116,882 | -15,430 |
+| same model, retrained with random seeds 10–14 | +112,055 | +3.14 | 1.29 | +118,402 (2.9) | -0.09 | +129,604 | -17,548 |
 
 Range across the variants (without dropped feature groups and without the larger position): -12,382 to +178,232 €.
-A single model lands between -7,548 and +150,733 € depending on the seed (t -0.11 to 1.93). That is the estimation noise before any design decision comes in; that is why the main model averages five seeds.
-Mean over five seeds: 0–4 (main model): +133,198 € (t 1.77), 5–9: +101,451 € (t 1.16), 10–14: +112,055 € (t 1.29).
+One model alone lands between -7,548 and +150,733 € depending on its random seed (t -0.11 to 1.93). That is the estimation noise before any design decision comes in; that is why the main model averages five.
+Average of five models by random seeds: 0–4 (main model, fixed in advance): +133,198 € (t 1.77), 5–9: +101,451 € (t 1.16), 10–14: +112,055 € (t 1.29).
 
 ### What a forecast error costs (ex post)
 

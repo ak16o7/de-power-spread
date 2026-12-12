@@ -59,8 +59,8 @@ Dashed line: first live signal (2026-10-10). Up to it the model line is the back
 | NWP only at the vintage of the previous-runs archive | +101,530 | 1.53 |
 | fixed threshold 2 €/MWh instead of selection | +21,416 | 0.19 |
 | test start December 2025 | +111,498 | 1.44 |
-| Same model, other seeds (5–9 / 10–14) | +101,451 / +112,055 | 1.16 / 1.29 |
-| Single fit instead of seed mean (seeds 0–4) | -7,548 to +150,733 | -0.11 to 1.93 |
+| Same model, retrained with different random seeds (2 reruns) | +101,451 / +112,055 | 1.16 / 1.29 |
+| One model instead of the average of five | -7,548 to +150,733 | -0.11 to 1.93 |
 
 All 26 variants, cost sensitivity, long/short, monthly figures, ex-post regression and data check: [reports/REPORT.md](reports/REPORT.md).
 
@@ -113,8 +113,9 @@ All 26 variants, cost sensitivity, long/short, monthly figures, ex-post regressi
 ### Model and decision rule
 
 - **Model:** HistGradientBoostingRegressor on the spread, training target winsorized at the
-  1st/99th percentile, fixed hyperparameters. The forecast is the mean of five seeds. The seed
-  only drives the early-stopping holdout, but single fits still scatter a lot (robustness).
+  1st/99th percentile, fixed hyperparameters. The forecast is the average of five models that
+  differ only in their random seed (0–4, fixed in advance), which picks the 10 % of training
+  rows held back for early stopping. One model alone still scatters a lot (robustness).
 - **Signal:** position = sign of the forecast if |forecast| exceeds the threshold. The threshold
   comes from {2, 5, 10, 15, 20, 30} €/MWh, so it is never below the round-trip cost of
   1.5 €/MWh, and is chosen monthly on the last 28 labelled days with a model that has not seen
@@ -150,7 +151,7 @@ All 26 variants, cost sensitivity, long/short, monthly figures, ex-post regressi
   publication times of the runs recorded live are below the bounds used.
 - **Robustness:** every variant tested on the same splits: threshold rules, sizing, loss,
   regularization, bagging, a two-stage model on the TSO forecast errors, feature ablations, NWP
-  vintage, test start, seeds. All of it in [reports/REPORT.md](reports/REPORT.md).
+  vintage, test start, random seeds. All of it in [reports/REPORT.md](reports/REPORT.md).
 - **Backtest period and data:** the backtest ends the day before the first live signal; from
   then on the live record is the result, and no day traded live is simulated again. It reads one
   fixed revision of the weather dataset, so the weekly rerun gives the same numbers.
@@ -161,8 +162,8 @@ All 26 variants, cost sensitivity, long/short, monthly figures, ex-post regressi
 
 1. **DA load forecast removed as a feature.** Its timestamp can't be verified, and its
    contribution can't be measured.
-2. **Seed mean instead of a single fit.** In the October 2026 backtest a single fit scattered
-   between about +45k € and +176k € across seeds.
+2. **Average of five models instead of one.** In the October 2026 backtest a single model
+   scattered between about +45k € and +176k € depending on its random seed.
 3. **Threshold never below costs** (since 9 October 2026). Before, the grid contained 0 €/MWh; in
    three test months that meant trading every quarter hour, even on forecasts of a few cents and
    so an expected margin below costs. Effect at the time: about 8 % less volume, higher margin

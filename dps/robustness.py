@@ -53,8 +53,8 @@ class Variant:
 
 
 VARIANTS = (
-    Variant("main", "Main model", "main model: no load forecast, mean of five seeds, "
-            "threshold at least 2 €/MWh"),
+    Variant("main", "Main model", "main model: no load forecast, average of five models (random seeds 0–4, "
+            "fixed in advance), threshold at least 2 €/MWh"),
     Variant("with_load", "Data", "with load forecast", data="with_load"),
     Variant("archive_only", "Data", "weather only as fresh as in the archive (complete runs cut back to its "
             "leads of 24–29 h and 48–53 h)", data="archive_only"),
@@ -77,13 +77,14 @@ VARIANTS = (
     Variant("no_da_prev", "Feature group dropped", "without the previous day's day-ahead prices", drop=("da_prev_",)),
     Variant("start_december", "Start month", "test from December 2025 (59 instead of 60 training days required)",
             min_train_days=59),
-    # The seed only drives the early-stopping holdout inside each gradient-boosting fit.
-    # Single fits show the raw estimation noise; other seed sets show what is left of it
-    # after averaging.
-    *(Variant(f"single_{s}", "Seed", f"a single model instead of the mean, seed {s}",
+    # The random seed only picks the early-stopping holdout inside each gradient-boosting fit.
+    # Single models show the raw estimation noise; retraining the average of five with other
+    # seeds shows what is left of it.
+    *(Variant(f"single_{s}", "Random seed", f"one model instead of the average of five, random seed {s}",
               seeds=(s,)) for s in (0, 1, 2, 3, 4)),
-    Variant("seeds_5_9", "Seed", "mean over seeds 5–9", seeds=(5, 6, 7, 8, 9)),
-    Variant("seeds_10_14", "Seed", "mean over seeds 10–14", seeds=(10, 11, 12, 13, 14)),
+    Variant("seeds_5_9", "Random seed", "same model, retrained with random seeds 5–9", seeds=(5, 6, 7, 8, 9)),
+    Variant("seeds_10_14", "Random seed", "same model, retrained with random seeds 10–14",
+            seeds=(10, 11, 12, 13, 14)),
 )
 
 
@@ -266,12 +267,12 @@ def markdown(rob: dict | None) -> str:
     if len(single) > 1:
         n = [r["net_eur"] for r in single]
         t = [r["t_daily_hac"] for r in single if r["t_daily_hac"] is not None]
-        L.append(f"A single model lands between {_fmt(min(n), 0, True)} and {_fmt(max(n), 0, True)} € depending "
-                 f"on the seed (t {_fmt(min(t), 2)} to {_fmt(max(t), 2)}). That is the estimation noise before any "
-                 "design decision comes in; that is why the main model averages five seeds.")
+        L.append(f"One model alone lands between {_fmt(min(n), 0, True)} and {_fmt(max(n), 0, True)} € depending "
+                 f"on its random seed (t {_fmt(min(t), 2)} to {_fmt(max(t), 2)}). That is the estimation noise before "
+                 "any design decision comes in; that is why the main model averages five.")
         if len(sets) > 1:
-            names = {"main": "0–4 (main model)", "seeds_5_9": "5–9", "seeds_10_14": "10–14"}
-            L.append("Mean over five seeds: " + ", ".join(
+            names = {"main": "0–4 (main model, fixed in advance)", "seeds_5_9": "5–9", "seeds_10_14": "10–14"}
+            L.append("Average of five models by random seeds: " + ", ".join(
                 f"{names.get(r['key'], r['key'])}: {_fmt(r['net_eur'], 0, True)} € (t {_fmt(r['t_daily_hac'], 2)})"
                 for r in sets) + ".")
     return "\n".join(L) + "\n"
