@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-11T18:27:53.280379+00:00",
+ "generated_at": "2026-12-13T06:33:20.832686+00:00",
  "capped_eur_mwh": 200.0,
  "note": "all variants that were run, on the same walk-forward split; the main model was fixed beforehand",
  "variants": [
   {
    "key": "main",
    "group": "Main model",
-   "label": "main model: no load forecast, mean of five seeds, threshold at least 2 \u20ac/MWh",
+   "label": "main model: no load forecast, average of five models (random seeds 0\u20134, fixed in advance), threshold at least 2 \u20ac/MWh",
    "from": "2026-01-01",
    "to": "2026-10-09",
    "days": 282,
@@ -20,7 +20,7 @@
    "t_vs_always_long": -0.39,
    "long_net_eur": 133356.0,
    "short_net_eur": -158.0,
-   "seconds": 119
+   "seconds": 74
   },
   {
    "key": "with_load",
@@ -39,7 +39,7 @@
    "t_vs_always_long": -0.54,
    "long_net_eur": 124726.0,
    "short_net_eur": -12182.0,
-   "seconds": 132
+   "seconds": 75
   },
   {
    "key": "archive_only",
@@ -58,7 +58,7 @@
    "t_vs_always_long": -0.6,
    "long_net_eur": 144821.0,
    "short_net_eur": -43291.0,
-   "seconds": 128
+   "seconds": 80
   },
   {
    "key": "no_capacity",
@@ -77,7 +77,7 @@
    "t_vs_always_long": -0.09,
    "long_net_eur": 159329.0,
    "short_net_eur": 18902.0,
-   "seconds": 111
+   "seconds": 66
   },
   {
    "key": "zero_threshold",
@@ -96,7 +96,7 @@
    "t_vs_always_long": -0.4,
    "long_net_eur": 130426.0,
    "short_net_eur": 913.0,
-   "seconds": 114
+   "seconds": 69
   },
   {
    "key": "fixed_2",
@@ -115,7 +115,7 @@
    "t_vs_always_long": -0.91,
    "long_net_eur": 130026.0,
    "short_net_eur": -108609.0,
-   "seconds": 56
+   "seconds": 37
   },
   {
    "key": "val_56",
@@ -134,7 +134,7 @@
    "t_vs_always_long": -0.63,
    "long_net_eur": 112821.0,
    "short_net_eur": -15895.0,
-   "seconds": 106
+   "seconds": 68
   },
   {
    "key": "pooled",
@@ -153,7 +153,7 @@
    "t_vs_always_long": -0.64,
    "long_net_eur": 88388.0,
    "short_net_eur": 4015.0,
-   "seconds": 113
+   "seconds": 72
   },
   {
    "key": "split",
@@ -172,7 +172,7 @@
    "t_vs_always_long": -0.57,
    "long_net_eur": 132060.0,
    "short_net_eur": -16289.0,
-   "seconds": 113
+   "seconds": 74
   },
   {
    "key": "signal_size",
@@ -191,7 +191,7 @@
    "t_vs_always_long": 0.3,
    "long_net_eur": 234694.0,
    "short_net_eur": 11709.0,
-   "seconds": 116
+   "seconds": 73
   },
   {
    "key": "median",
@@ -210,7 +210,7 @@
    "t_vs_always_long": -1.21,
    "long_net_eur": 43643.0,
    "short_net_eur": -56025.0,
-   "seconds": 154
+   "seconds": 94
   },
   {
    "key": "regularised",
@@ -229,7 +229,7 @@
    "t_vs_always_long": -0.48,
    "long_net_eur": 156592.0,
    "short_net_eur": -41261.0,
-   "seconds": 55
+   "seconds": 36
   },
   {
    "key": "cap_100",
@@ -248,7 +248,7 @@
    "t_vs_always_long": -0.75,
    "long_net_eur": 90630.0,
    "short_net_eur": -7578.0,
-   "seconds": 116
+   "seconds": 72
   },
   {
    "key": "bagging",
@@ -267,7 +267,7 @@
    "t_vs_always_long": -0.63,
    "long_net_eur": 100710.0,
    "short_net_eur": 4359.0,
-   "seconds": 161
+   "seconds": 99
   },
   {
    "key": "two_stage",
@@ -286,7 +286,7 @@
    "t_vs_always_long": -1.44,
    "long_net_eur": 16177.0,
    "short_net_eur": -6485.0,
-   "seconds": 360
+   "seconds": 216
   },
   {
    "key": "no_weather",
@@ -305,7 +305,7 @@
    "t_vs_always_long": -1.84,
    "long_net_eur": -7367.0,
    "short_net_eur": -54982.0,
-   "seconds": 82
+   "seconds": 44
   },
   {
    "key": "no_spread_history",
@@ -324,7 +324,7 @@
    "t_vs_always_long": -0.44,
    "long_net_eur": 156854.0,
    "short_net_eur": -27012.0,
-   "seconds": 107
+   "seconds": 65
   },
   {
    "key": "no_da_prev",
@@ -343,7 +343,7 @@
    "t_vs_always_long": -0.11,
    "long_net_eur": 187943.0,
    "short_net_eur": -13825.0,
-   "seconds": 111
+   "seconds": 65
   },
   {
    "key": "start_december",
@@ -362,12 +362,12 @@
    "t_vs_always_long": -0.42,
    "long_net_eur": 124522.0,
    "short_net_eur": -13024.0,
-   "seconds": 115
+   "seconds": 72
   },
   {
    "key": "single_0",
-   "group": "Seed",
-   "label": "a single model instead of the mean, seed 0",
+   "group": "Random seed",
+   "label": "one model instead of the average of five, random seed 0",
    "from": "2026-01-01",
    "to": "2026-10-09",
    "days": 282,
@@ -381,12 +381,12 @@
    "t_vs_always_long": -0.27,
    "long_net_eur": 166416.0,
    "short_net_eur": -15683.0,
-   "seconds": 23
+   "seconds": 14
   },
   {
    "key": "single_1",
-   "group": "Seed",
-   "label": "a single model instead of the mean, seed 1",
+   "group": "Random seed",
+   "label": "one model instead of the average of five, random seed 1",
    "from": "2026-01-01",
    "to": "2026-10-09",
    "days": 282,
@@ -400,12 +400,12 @@
    "t_vs_always_long": -0.68,
    "long_net_eur": 113931.0,
    "short_net_eur": -21713.0,
-   "seconds": 22
+   "seconds": 14
   },
   {
    "key": "single_2",
-   "group": "Seed",
-   "label": "a single model instead of the mean, seed 2",
+   "group": "Random seed",
+   "label": "one model instead of the average of five, random seed 2",
    "from": "2026-01-01",
    "to": "2026-10-09",
    "days": 282,
@@ -419,12 +419,12 @@
    "t_vs_always_long": -0.43,
    "long_net_eur": 139144.0,
    "short_net_eur": -12234.0,
-   "seconds": 23
+   "seconds": 14
   },
   {
    "key": "single_3",
-   "group": "Seed",
-   "label": "a single model instead of the mean, seed 3",
+   "group": "Random seed",
+   "label": "one model instead of the average of five, random seed 3",
    "from": "2026-01-01",
    "to": "2026-10-09",
    "days": 282,
@@ -438,12 +438,12 @@
    "t_vs_always_long": -0.3,
    "long_net_eur": 155811.0,
    "short_net_eur": -11683.0,
-   "seconds": 24
+   "seconds": 14
   },
   {
    "key": "single_4",
-   "group": "Seed",
-   "label": "a single model instead of the mean, seed 4",
+   "group": "Random seed",
+   "label": "one model instead of the average of five, random seed 4",
    "from": "2026-01-01",
    "to": "2026-10-09",
    "days": 282,
@@ -457,12 +457,12 @@
    "t_vs_always_long": -1.35,
    "long_net_eur": 24324.0,
    "short_net_eur": -31872.0,
-   "seconds": 24
+   "seconds": 14
   },
   {
    "key": "seeds_5_9",
-   "group": "Seed",
-   "label": "mean over seeds 5\u20139",
+   "group": "Random seed",
+   "label": "same model, retrained with random seeds 5\u20139",
    "from": "2026-01-01",
    "to": "2026-10-09",
    "days": 282,
@@ -476,12 +476,12 @@
    "t_vs_always_long": -0.63,
    "long_net_eur": 116882.0,
    "short_net_eur": -15430.0,
-   "seconds": 109
+   "seconds": 70
   },
   {
    "key": "seeds_10_14",
-   "group": "Seed",
-   "label": "mean over seeds 10\u201314",
+   "group": "Random seed",
+   "label": "same model, retrained with random seeds 10\u201314",
    "from": "2026-01-01",
    "to": "2026-10-09",
    "days": 282,
@@ -495,30 +495,30 @@
    "t_vs_always_long": -0.56,
    "long_net_eur": 129604.0,
    "short_net_eur": -17548.0,
-   "seconds": 114
+   "seconds": 72
   }
  ],
  "provenance": {
-  "code_commit": "3db203feb7367ffb5e346e64eb4e4bd9f20d7c61+dirty",
+  "code_commit": "ed3e6dc25b45d633de3e5c0dfb2e9fcc031077f1",
   "hf_dataset": "akderekaan/de-power-forecast-data",
   "hf_revisions": [
    "26ab8421347f4c0e312d195ebfb7e52f2a2c1384"
   ],
   "store": {
    "da": {
-    "rows": 41956,
+    "rows": 42148,
     "first_ts": "2025-09-30 22:00:00+00:00",
-    "last_ts": "2026-12-11 22:45:00+00:00"
+    "last_ts": "2026-12-13 22:45:00+00:00"
    },
    "load": {
-    "rows": 41956,
+    "rows": 42148,
     "first_ts": "2025-09-30 22:00:00+00:00",
-    "last_ts": "2026-12-11 22:45:00+00:00"
+    "last_ts": "2026-12-13 22:45:00+00:00"
    },
    "id_aep": {
-    "rows": 41764,
+    "rows": 42052,
     "first_ts": "2025-09-30 22:00:00+00:00",
-    "last_ts": "2026-12-09 22:45:00+00:00"
+    "last_ts": "2026-12-12 22:45:00+00:00"
    }
   },
   "use_load_forecast": false

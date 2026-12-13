@@ -122,13 +122,13 @@ Average of five models by random seeds: 0–4 (main model, fixed in advance): +1
 
 | Error (actual − TSO DA), per GW | €/MWh spread | t | capped ±200 | t | 00-06 | 06-10 | 10-16 | 16-20 | 20-24 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Constant | +6.46 | 3.2 | +2.87 | 3.3 | +4.78 | +4.80 | +12.06 | +6.66 | +10.03 |
-| Solar | -9.00 | -6.7 | -8.29 | -14.1 | – | -11.76 | -8.89 | -7.88 | – |
-| Wind onshore | -4.94 | -2.4 | -5.36 | -6.8 | -6.10 | -7.13 | +2.14 | -9.68 | -11.16 |
-| Wind offshore | -4.27 | -1.2 | -5.88 | -5.4 | -9.44 | -9.67 | +0.86 | -2.13 | -9.51 |
-| Load | +1.27 | 2.0 | +0.35 | 1.2 | -0.40 | -0.81 | +1.80 | +4.14 | +0.20 |
+| Constant | +6.28 | 3.1 | +2.81 | 3.2 | +4.80 | +4.84 | +11.07 | +6.44 | +10.26 |
+| Solar | -9.02 | -6.7 | -8.30 | -14.2 | – | -11.72 | -8.90 | -7.90 | – |
+| Wind onshore | -4.99 | -2.4 | -5.39 | -6.9 | -6.12 | -7.17 | +1.92 | -9.55 | -11.17 |
+| Wind offshore | -4.32 | -1.2 | -5.92 | -5.4 | -9.35 | -9.69 | +1.03 | -2.34 | -9.32 |
+| Load | +1.15 | 1.8 | +0.33 | 1.1 | -0.39 | -0.75 | +1.69 | +4.03 | -0.23 |
 
-n = 41,764 quarter hours, R² = 0.01, capped 0.12. t with Newey-West standard errors (lags: one day). "Capped": spread limited to ±200 €/MWh so that a few price spikes don't dominate the estimate. Columns on the right: separate regressions per time of day (uncapped); "–": the error varies too little there (standard deviation below 250 MW) for a meaningful slope.
+n = 41,956 quarter hours, R² = 0.01, capped 0.13. t with Newey-West standard errors (lags: one day). "Capped": spread limited to ±200 €/MWh so that a few price spikes don't dominate the estimate. Columns on the right: separate regressions per time of day (uncapped); "–": the error varies too little there (standard deviation below 250 MW) for a meaningful slope.
 
 ### Are the weather data timestamps right?
 
@@ -142,7 +142,7 @@ The lookahead test checks that the code respects every `available_at`. Whether t
 | ecmwf_ifs | 2025-10-01 to 2026-11-30 | day 2 (stated ≥ 48 h) | 163,584 | 128,005 | 29 / 51 / 71 h | 7 |
 
 An archive value counts as matched if, in every variable both kinds of data have, it equals exactly one complete run. "Fresher than stated" counts values from a run with a shorter lead than stated. The comparison is almost only against backfilled runs, because the archive ends shortly after the live recording begins. The runs recorded live provide the measured publication time instead.
-Measured: icon_eu 2.8 to 5.8 h after run start (555 runs; the archive assumes 4.5 h); ecmwf_ifs 6.0 to 8.2 h after run start (292 runs; the archive assumes 8.5 h).
+Measured: icon_eu 2.8 to 5.8 h after run start (566 runs; the archive assumes 4.5 h); ecmwf_ifs 5.9 to 8.2 h after run start (298 runs; the archive assumes 8.5 h).
 
 
-<sub>Computed 2026-12-11 17:40 UTC, code 3db203f+dirty, weather data akderekaan/de-power-forecast-data @ 26ab8421347f.</sub>
+<sub>Computed 2026-12-13 06:04 UTC, code ed3e6dc, weather data akderekaan/de-power-forecast-data @ 26ab8421347f.</sub>
