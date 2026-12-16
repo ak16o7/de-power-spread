@@ -19,6 +19,6 @@
 | 2026-12-14 | 2026-12-13 10:17 | 39 | 97.5 | -1,323 | +214,263 |
 | 2026-12-15 | 2026-12-14 10:17 | 64 | 160.0 | -1,021 | +213,242 |
 
-No signal: 2026-10-11, 2026-10-12 (no run completed in the signal window). 2026-12-17: blocked by the data check at the decision time, no known spread history (ID-AEP of 2026-12-14 missing).
+No signal on 2026-10-11, 2026-10-12: no run completed in the signal window. No signal on 2026-12-17: blocked by the data check at the decision time, no known spread history (ID-AEP of 2026-12-14 missing).
 
 Waiting for ID-AEP: 2026-12-16
