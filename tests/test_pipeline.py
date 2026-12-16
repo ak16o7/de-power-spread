@@ -203,8 +203,8 @@ def test_a_blocked_day_is_recorded_with_its_reason(planted, monkeypatch, tmp_pat
     assert not (tmp_path / "signals" / f"{day}.csv").exists()
     assert live.blocked_reasons() == {str(day): f"no known spread history (ID-AEP of {d3} missing)"}
     note = live.no_signal_note(["2026-10-11", str(day)], live.blocked_reasons())
-    assert note == (f"No signal: 2026-10-11 (no run completed in the signal window). {day}: blocked by the data "
-                    f"check at the decision time, no known spread history (ID-AEP of {d3} missing).")
+    assert note == (f"No signal on 2026-10-11: no run completed in the signal window. No signal on {day}: blocked "
+                    f"by the data check at the decision time, no known spread history (ID-AEP of {d3} missing).")
 
 
 def test_robustness_main_row_equals_backtest(planted):

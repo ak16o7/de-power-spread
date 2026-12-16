@@ -226,9 +226,10 @@ def no_signal_note(missing: list[str], blocked: dict[str, str]) -> str:
     if not missing:
         return ""
     plain = [d for d in missing if d not in blocked]
-    parts = [f"{', '.join(plain)} (no run completed in the signal window)."] if plain else []
-    parts += [f"{d}: blocked by the data check at the decision time, {blocked[d]}." for d in missing if d in blocked]
-    return "No signal: " + " ".join(parts)
+    parts = [f"No signal on {', '.join(plain)}: no run completed in the signal window."] if plain else []
+    parts += [f"No signal on {d}: blocked by the data check at the decision time, {blocked[d]}."
+              for d in missing if d in blocked]
+    return " ".join(parts)
 
 
 def missing_days(signal_days: list[date], t: pd.Timestamp) -> list[str]:
