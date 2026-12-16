@@ -189,6 +189,24 @@ def test_days_without_signal_are_listed():
     assert "No signal" in md and "2026-10-11" in md
 
 
+def test_a_blocked_day_is_recorded_with_its_reason(planted, monkeypatch, tmp_path):
+    """When the data check blocks a signal, the record says why, with the date it means."""
+    root, start, end = planted
+    monkeypatch.setattr("dps.config.SIGNALS_DIR", str(tmp_path / "signals"))
+    monkeypatch.setattr("dps.config.LIVE_DIR", str(tmp_path / "live"))
+    day = end - timedelta(days=5)
+    monkeypatch.setenv("DPS_NOW", (issue_time(day) + pd.Timedelta(minutes=15)).isoformat())
+    monkeypatch.setattr(live, "data_problem", lambda t: "no known spread history (ID-AEP of D-3 missing)")
+    out = live.signal(day)
+    d3 = str(day - timedelta(days=3))
+    assert out["status"] == f"not traded: no known spread history (ID-AEP of {d3} missing)"
+    assert not (tmp_path / "signals" / f"{day}.csv").exists()
+    assert live.blocked_reasons() == {str(day): f"no known spread history (ID-AEP of {d3} missing)"}
+    note = live.no_signal_note(["2026-10-11", str(day)], live.blocked_reasons())
+    assert note == (f"No signal: 2026-10-11 (no run completed in the signal window). {day}: blocked by the data "
+                    f"check at the decision time, no known spread history (ID-AEP of {d3} missing).")
+
+
 def test_robustness_main_row_equals_backtest(planted):
     from dps import robustness
     root, start, end = planted

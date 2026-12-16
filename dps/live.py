@@ -152,10 +152,13 @@ def signal(day: date | None = None, force: bool = False) -> dict:
             return {"status": str(exc), "day": str(day)}
     cols = info["columns"]
     threshold, labelled_days = info["threshold_eur_mwh"], info["train_days"]
-    # no blind trades (same rule as the backtest): write nothing, a later slot retries
+    # no blind trades (same rule as the backtest): no signal, a later slot retries; the reason
+    # goes into the record (live/blocked.csv), so a gap is explained in the README
     why = data_problem(target)
     if why:
-        return {"status": f"not traded: {why}", "day": str(day)}
+        reason = dated(why, day)
+        record_blocked(day, reason, t)
+        return {"status": f"not traded: {reason}", "day": str(day)}
     pred = model.predict(target[cols])
     side = decide(pred, threshold)
     wx_age = {m: float(target[f"diag_wx_age_h_{m}"].iloc[0]) if f"diag_wx_age_h_{m}" in target else None
@@ -194,6 +197,38 @@ def signal(day: date | None = None, force: bool = False) -> dict:
     LOG.info("signal %s: %d long, %d short, threshold %.1f EUR/MWh%s", day, meta["long"], meta["short"],
              threshold, " (LATE, not counted)" if meta["late"] else "")
     return {"status": "written", **meta}
+
+
+def dated(reason: str, day: date) -> str:
+    """The data check names days relative to delivery (D-1, D-3); the record names the dates."""
+    for k in (3, 1):
+        reason = reason.replace(f"D-{k}", str(day - timedelta(days=k)))
+    return reason
+
+
+def record_blocked(day: date, reason: str, t: pd.Timestamp, live_dir: str | None = None) -> None:
+    """Keep the reason why the data check blocked a delivery day (last attempt wins)."""
+    p = Path(live_dir or config.LIVE_DIR) / "blocked.csv"
+    rows = pd.read_csv(p, dtype=str) if p.is_file() else pd.DataFrame(columns=["day", "checked_at", "reason"])
+    rows = rows[rows["day"] != str(day)]
+    rows = pd.concat([rows, pd.DataFrame([{"day": str(day), "checked_at": t.isoformat(), "reason": reason}])])
+    p.parent.mkdir(parents=True, exist_ok=True)
+    rows.sort_values("day").to_csv(p, index=False)
+
+
+def blocked_reasons(live_dir: str | None = None) -> dict[str, str]:
+    p = Path(live_dir or config.LIVE_DIR) / "blocked.csv"
+    return dict(zip(*pd.read_csv(p, dtype=str)[["day", "reason"]].T.to_numpy())) if p.is_file() else {}
+
+
+def no_signal_note(missing: list[str], blocked: dict[str, str]) -> str:
+    """One line for the README: every delivery day without a signal and why."""
+    if not missing:
+        return ""
+    plain = [d for d in missing if d not in blocked]
+    parts = [f"{', '.join(plain)} (no run completed in the signal window)."] if plain else []
+    parts += [f"{d}: blocked by the data check at the decision time, {blocked[d]}." for d in missing if d in blocked]
+    return "No signal: " + " ".join(parts)
 
 
 def missing_days(signal_days: list[date], t: pd.Timestamp) -> list[str]:
@@ -254,7 +289,7 @@ def settle() -> dict:
     live.mkdir(parents=True, exist_ok=True)
     ledger.to_csv(live / "ledger.csv", index=False)
     missing = missing_days(signal_days, t)
-    body = live_markdown(ledger, pending, missing, gaps)
+    body = live_markdown(ledger, pending, missing, gaps, blocked_reasons())
     (live / "SUMMARY.md").write_text("# Live track record\n\n" + body)
     report.update_section(Path(config.README), "LIVE", body)
     counted = ledger[~ledger["late"].astype(bool)] if not ledger.empty else ledger
@@ -263,14 +298,13 @@ def settle() -> dict:
 
 
 def live_markdown(ledger: pd.DataFrame, pending: list[str], missing: list[str] = (),
-                  gaps: dict[str, str] | None = None) -> str:
+                  gaps: dict[str, str] | None = None, blocked: dict[str, str] | None = None) -> str:
     f = report._fmt
     counted = ledger[~ledger["late"].astype(bool)] if not ledger.empty else ledger
     late = ledger[ledger["late"].astype(bool)] if not ledger.empty else ledger
     late_note = f"\n\nFinished after 11:50 and therefore not counted: {', '.join(late['day'])}" if len(late) else ""
     if missing:
-        late_note += ("\n\nNo signal (no run started in time, or the data guard blocked; reason in the "
-                      f"Actions log): {', '.join(missing)}")
+        late_note += "\n\n" + no_signal_note(list(missing), blocked or {})
     if gaps:
         late_note += ("\n\nWeather run missing at signal time (traded and counted, note only): "
                       + ", ".join(f"{d} ({g})" for d, g in sorted(gaps.items())[-10:]))
