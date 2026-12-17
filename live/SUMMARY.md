@@ -1,10 +1,9 @@
 # Live track record
 
-65 days settled (2026-10-10 to 2026-12-15): net +213,242 € on 7,188 MWh (+29.67 €/MWh). Days in profit: 24 of 65. t (HAC): 1.10. Max drawdown: -15,778 €. Without the best day (2026-12-07, +207,152 €): +6,091 €.
+66 days settled (2026-10-10 to 2026-12-16): net +214,644 € on 7,280 MWh (+29.48 €/MWh). Days in profit: 25 of 66. t (HAC): 1.11. Max drawdown: -15,778 €. Without the best day (2026-12-07, +207,152 €): +7,492 €.
 
 | Delivery day | Signal ready (UTC) | Quarter hours | MWh | Net € | Cumulative € |
 |---|---|---:|---:|---:|---:|
-| 2026-12-02 | 2026-12-01 09:49 | 52 | 130.0 | -249 | -3,539 |
 | 2026-12-03 | 2026-12-02 09:49 | 64 | 160.0 | +17,095 | +13,557 |
 | 2026-12-04 | 2026-12-03 09:49 | 70 | 175.0 | +14,036 | +27,592 |
 | 2026-12-05 | 2026-12-04 09:49 | 76 | 190.0 | -11,859 | +15,733 |
@@ -18,7 +17,8 @@
 | 2026-12-13 | 2026-12-12 10:17 | 64 | 160.0 | +2,017 | +215,587 |
 | 2026-12-14 | 2026-12-13 10:17 | 39 | 97.5 | -1,323 | +214,263 |
 | 2026-12-15 | 2026-12-14 10:17 | 64 | 160.0 | -1,021 | +213,242 |
+| 2026-12-16 | 2026-12-15 10:17 | 37 | 92.5 | +1,402 | +214,644 |
 
 No signal on 2026-10-11, 2026-10-12: no run completed in the signal window. No signal on 2026-12-17: blocked by the data check at the decision time, no known spread history (ID-AEP of 2026-12-14 missing).
 
-Waiting for ID-AEP: 2026-12-16
+Waiting for ID-AEP: 2026-12-18
