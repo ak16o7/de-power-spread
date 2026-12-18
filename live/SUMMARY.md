@@ -21,4 +21,4 @@
 
 No signal on 2026-10-11, 2026-10-12: no run completed in the signal window. No signal on 2026-12-17: blocked by the data check at the decision time, no known spread history (ID-AEP of 2026-12-14 missing).
 
-Waiting for ID-AEP: 2026-12-18
+Waiting for ID-AEP: 2026-12-18, 2026-12-19
