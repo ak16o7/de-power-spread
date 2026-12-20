@@ -64,7 +64,7 @@ Dashed line: first live signal (2026-10-10). Up to it the model line is the back
 
 All 26 variants, cost sensitivity, long/short, monthly figures, ex-post regression and data check: [reports/REPORT.md](reports/REPORT.md).
 
-**Ex post:** 1 GW of positive forecast error (actual minus TSO day-ahead forecast) moves the spread by -8.3 €/MWh for solar (t -14.2), -5.4 €/MWh for wind onshore (t -6.9), -5.9 €/MWh for wind offshore (t -5.4) (spread capped at ±200 €/MWh, Newey-West).
+**Ex post:** 1 GW of positive forecast error (actual minus TSO day-ahead forecast) moves the spread by -8.3 €/MWh for solar (t -14.3), -5.4 €/MWh for wind onshore (t -7.1), -6.0 €/MWh for wind offshore (t -5.6) (spread capped at ±200 €/MWh, Newey-West).
 
 <!-- RESULTS:END -->
 
