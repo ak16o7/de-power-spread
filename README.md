@@ -269,7 +269,7 @@ several are clearly worse. Details in
 | 2026-12-23 | 2026-12-22 10:17 | 65 | 162.5 | -2,266 | +212,822 |
 | 2026-12-24 | 2026-12-23 10:30 | 64 | 160.0 | -358 | +212,464 |
 
-No signal on 2026-10-11, 2026-10-12: no run completed in the signal window. No signal on 2026-12-17: blocked by the data check at the decision time, no known spread history (ID-AEP of 2026-12-14 missing).
+No signal on 2026-10-11, 2026-10-12: no run completed in the signal window. No signal on 2026-12-17: blocked by the data check at the decision time, no known spread history (ID-AEP of 2026-12-14 missing). No signal on 2026-12-26: blocked by the data check at the decision time, no day-ahead prices of 2026-12-25.
 
 Waiting for ID-AEP: 2026-12-25
 
