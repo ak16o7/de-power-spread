@@ -1,69 +1,9 @@
 {
- "generated_at": "2026-12-20T06:52:23.976204+00:00",
- "checked_from": "2026-12-13",
- "signals": 7,
+ "generated_at": "2026-12-27T06:37:27.583603+00:00",
+ "checked_from": "2026-12-20",
+ "signals": 6,
  "identical": true,
  "rows": [
-  {
-   "delivery_day": "2026-12-13",
-   "quarter_hours": 96,
-   "positions_differing": 0,
-   "max_forecast_diff_eur_mwh": 0.0,
-   "threshold_live": 5.0,
-   "threshold_backtest": 5.0,
-   "data_revision": "0a50afee38269c2105128fefc67ffed3a4e3b03a",
-   "model_data_revision": "0bb9e23ba5b923e696fe73a0fbf868ddafe264dd"
-  },
-  {
-   "delivery_day": "2026-12-14",
-   "quarter_hours": 96,
-   "positions_differing": 0,
-   "max_forecast_diff_eur_mwh": 0.0,
-   "threshold_live": 5.0,
-   "threshold_backtest": 5.0,
-   "data_revision": "e5949ea407e84e18f9928798183036cc291e27fd",
-   "model_data_revision": "0bb9e23ba5b923e696fe73a0fbf868ddafe264dd"
-  },
-  {
-   "delivery_day": "2026-12-15",
-   "quarter_hours": 96,
-   "positions_differing": 0,
-   "max_forecast_diff_eur_mwh": 0.0,
-   "threshold_live": 5.0,
-   "threshold_backtest": 5.0,
-   "data_revision": "6bf518f4a57bba605df179760ea0509067a0d6d0",
-   "model_data_revision": "0bb9e23ba5b923e696fe73a0fbf868ddafe264dd"
-  },
-  {
-   "delivery_day": "2026-12-16",
-   "quarter_hours": 96,
-   "positions_differing": 0,
-   "max_forecast_diff_eur_mwh": 0.0,
-   "threshold_live": 5.0,
-   "threshold_backtest": 5.0,
-   "data_revision": "2257932e72ff830a2b309f780cfb43ff9360ed31",
-   "model_data_revision": "0bb9e23ba5b923e696fe73a0fbf868ddafe264dd"
-  },
-  {
-   "delivery_day": "2026-12-18",
-   "quarter_hours": 96,
-   "positions_differing": 0,
-   "max_forecast_diff_eur_mwh": 0.0,
-   "threshold_live": 5.0,
-   "threshold_backtest": 5.0,
-   "data_revision": "6e15a711a4c2c36ec4558590f16020a6b6cedd40",
-   "model_data_revision": "0bb9e23ba5b923e696fe73a0fbf868ddafe264dd"
-  },
-  {
-   "delivery_day": "2026-12-19",
-   "quarter_hours": 96,
-   "positions_differing": 0,
-   "max_forecast_diff_eur_mwh": 0.0,
-   "threshold_live": 5.0,
-   "threshold_backtest": 5.0,
-   "data_revision": "6c2366d0feac2dcc87c25bc0e56b5ee368a8fb85",
-   "model_data_revision": "0bb9e23ba5b923e696fe73a0fbf868ddafe264dd"
-  },
   {
    "delivery_day": "2026-12-20",
    "quarter_hours": 96,
@@ -72,6 +12,56 @@
    "threshold_live": 5.0,
    "threshold_backtest": 5.0,
    "data_revision": "fe6f4a381ff1b8d7671df863d22a040bb584dc2a",
+   "model_data_revision": "0bb9e23ba5b923e696fe73a0fbf868ddafe264dd"
+  },
+  {
+   "delivery_day": "2026-12-21",
+   "quarter_hours": 96,
+   "positions_differing": 0,
+   "max_forecast_diff_eur_mwh": 0.0,
+   "threshold_live": 5.0,
+   "threshold_backtest": 5.0,
+   "data_revision": "833ae36f69c0b64b7b695c9415b4129f346c0b0a",
+   "model_data_revision": "0bb9e23ba5b923e696fe73a0fbf868ddafe264dd"
+  },
+  {
+   "delivery_day": "2026-12-22",
+   "quarter_hours": 96,
+   "positions_differing": 0,
+   "max_forecast_diff_eur_mwh": 0.0,
+   "threshold_live": 5.0,
+   "threshold_backtest": 5.0,
+   "data_revision": "c9d3745f04b1de89c4767070a09c59fd710c9818",
+   "model_data_revision": "0bb9e23ba5b923e696fe73a0fbf868ddafe264dd"
+  },
+  {
+   "delivery_day": "2026-12-23",
+   "quarter_hours": 96,
+   "positions_differing": 0,
+   "max_forecast_diff_eur_mwh": 0.0,
+   "threshold_live": 5.0,
+   "threshold_backtest": 5.0,
+   "data_revision": "ed6e8ddc2742664de5071f8232d7093b6507c38b",
+   "model_data_revision": "0bb9e23ba5b923e696fe73a0fbf868ddafe264dd"
+  },
+  {
+   "delivery_day": "2026-12-24",
+   "quarter_hours": 96,
+   "positions_differing": 0,
+   "max_forecast_diff_eur_mwh": 0.0,
+   "threshold_live": 5.0,
+   "threshold_backtest": 5.0,
+   "data_revision": "149eaca06b657f1b975635b1805652f1c627dab4",
+   "model_data_revision": "0bb9e23ba5b923e696fe73a0fbf868ddafe264dd"
+  },
+  {
+   "delivery_day": "2026-12-25",
+   "quarter_hours": 96,
+   "positions_differing": 0,
+   "max_forecast_diff_eur_mwh": 0.0,
+   "threshold_live": 5.0,
+   "threshold_backtest": 5.0,
+   "data_revision": "f15282b3638e862194858c6ae280b70099d2eab1",
    "model_data_revision": "0bb9e23ba5b923e696fe73a0fbf868ddafe264dd"
   }
  ]
