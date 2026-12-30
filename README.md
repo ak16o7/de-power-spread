@@ -250,12 +250,10 @@ several are clearly worse. Details in
   the next signal on, the cost floor applies.
 
 <!-- LIVE:START -->
-74 days settled (2026-10-10 to 2026-12-25): net +211,069 € on 8,325 MWh (+25.35 €/MWh). Days in profit: 27 of 74. t (HAC): 1.08. Max drawdown: -15,778 €. Without the best day (2026-12-07, +207,152 €): +3,917 €.
+76 days settled (2026-10-10 to 2026-12-29): net +206,915 € on 8,752 MWh (+23.64 €/MWh). Days in profit: 27 of 76. t (HAC): 1.06. Max drawdown: -16,194 €. Without the best day (2026-12-07, +207,152 €): -236 €.
 
 | Delivery day | Signal ready (UTC) | Quarter hours | MWh | Net € | Cumulative € |
 |---|---|---:|---:|---:|---:|
-| 2026-12-11 | 2026-12-10 10:17 | 57 | 142.5 | +2,492 | +212,425 |
-| 2026-12-12 | 2026-12-11 10:17 | 53 | 132.5 | +1,145 | +213,569 |
 | 2026-12-13 | 2026-12-12 10:17 | 64 | 160.0 | +2,017 | +215,587 |
 | 2026-12-14 | 2026-12-13 10:17 | 39 | 97.5 | -1,323 | +214,263 |
 | 2026-12-15 | 2026-12-14 10:17 | 64 | 160.0 | -1,021 | +213,242 |
@@ -268,10 +266,10 @@ several are clearly worse. Details in
 | 2026-12-23 | 2026-12-22 10:17 | 65 | 162.5 | -2,266 | +212,822 |
 | 2026-12-24 | 2026-12-23 10:30 | 64 | 160.0 | -358 | +212,464 |
 | 2026-12-25 | 2026-12-24 10:17 | 62 | 155.0 | -1,395 | +211,069 |
+| 2026-12-28 | 2026-12-27 10:23 | 93 | 232.5 | -1,065 | +210,003 |
+| 2026-12-29 | 2026-12-28 10:17 | 78 | 195.0 | -3,088 | +206,915 |
 
-No signal on 2026-10-11, 2026-10-12: no run completed in the signal window. No signal on 2026-12-17: blocked by the data check at the decision time, no known spread history (ID-AEP of 2026-12-14 missing). No signal on 2026-12-26: blocked by the data check at the decision time, no day-ahead prices of 2026-12-25. No signal on 2026-12-27: blocked by the data check at the decision time, no day-ahead prices of 2026-12-26.
-
-Waiting for ID-AEP: 2026-12-28, 2026-12-29
+No signal on 2026-10-11, 2026-10-12, 2026-12-30: no run completed in the signal window. No signal on 2026-12-17: blocked by the data check at the decision time, no known spread history (ID-AEP of 2026-12-14 missing). No signal on 2026-12-26: blocked by the data check at the decision time, no day-ahead prices of 2026-12-25. No signal on 2026-12-27: blocked by the data check at the decision time, no day-ahead prices of 2026-12-26.
 
 <!-- LIVE:END -->
 
