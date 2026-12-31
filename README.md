@@ -271,6 +271,8 @@ several are clearly worse. Details in
 
 No signal on 2026-10-11, 2026-10-12, 2026-12-30: no run completed in the signal window. No signal on 2026-12-17: blocked by the data check at the decision time, no known spread history (ID-AEP of 2026-12-14 missing). No signal on 2026-12-26: blocked by the data check at the decision time, no day-ahead prices of 2026-12-25. No signal on 2026-12-27: blocked by the data check at the decision time, no day-ahead prices of 2026-12-26. No signal on 2026-12-31: blocked by the data check at the decision time, no day-ahead prices of 2026-12-30.
 
+Waiting for ID-AEP: 2027-01-01
+
 <!-- LIVE:END -->
 
 ## Reproduction
