@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-27T06:06:58.044808+00:00",
+ "generated_at": "2027-01-01T06:05:06.883109+00:00",
  "test_period": {
   "from": "2026-01-01",
   "to": "2026-10-09",
@@ -791,26 +791,26 @@
   }
  },
  "provenance": {
-  "code_commit": "fd7252ba8ccc5f643aedac41b4a612757e7a781e",
+  "code_commit": "8a4b958355ac8583adbbfb9375cf9862f81bc1a6",
   "hf_dataset": "akderekaan/de-power-forecast-data",
   "hf_revisions": [
    "26ab8421347f4c0e312d195ebfb7e52f2a2c1384"
   ],
   "store": {
    "da": {
-    "rows": 43204,
+    "rows": 43876,
     "first_ts": "2025-09-30 22:00:00+00:00",
-    "last_ts": "2026-12-24 22:45:00+00:00"
+    "last_ts": "2026-12-31 22:45:00+00:00"
    },
    "load": {
-    "rows": 43204,
+    "rows": 43588,
     "first_ts": "2025-09-30 22:00:00+00:00",
-    "last_ts": "2026-12-24 22:45:00+00:00"
+    "last_ts": "2026-12-28 22:45:00+00:00"
    },
    "id_aep": {
-    "rows": 43396,
+    "rows": 43876,
     "first_ts": "2025-09-30 22:00:00+00:00",
-    "last_ts": "2026-12-26 22:45:00+00:00"
+    "last_ts": "2026-12-31 22:45:00+00:00"
    }
   },
   "use_load_forecast": false

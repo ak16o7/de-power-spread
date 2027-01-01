@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-27T06:36:18.132971+00:00",
+ "generated_at": "2027-01-01T06:45:35.285619+00:00",
  "capped_eur_mwh": 200.0,
  "note": "all variants that were run, on the same walk-forward split; the main model was fixed beforehand",
  "variants": [
@@ -20,7 +20,7 @@
    "t_vs_always_long": -0.39,
    "long_net_eur": 133356.0,
    "short_net_eur": -158.0,
-   "seconds": 73
+   "seconds": 101
   },
   {
    "key": "with_load",
@@ -39,7 +39,7 @@
    "t_vs_always_long": -0.54,
    "long_net_eur": 124726.0,
    "short_net_eur": -12182.0,
-   "seconds": 75
+   "seconds": 103
   },
   {
    "key": "archive_only",
@@ -58,7 +58,7 @@
    "t_vs_always_long": -0.6,
    "long_net_eur": 144821.0,
    "short_net_eur": -43291.0,
-   "seconds": 81
+   "seconds": 108
   },
   {
    "key": "no_capacity",
@@ -77,7 +77,7 @@
    "t_vs_always_long": -0.09,
    "long_net_eur": 159329.0,
    "short_net_eur": 18902.0,
-   "seconds": 69
+   "seconds": 95
   },
   {
    "key": "zero_threshold",
@@ -96,7 +96,7 @@
    "t_vs_always_long": -0.4,
    "long_net_eur": 130426.0,
    "short_net_eur": 913.0,
-   "seconds": 72
+   "seconds": 100
   },
   {
    "key": "fixed_2",
@@ -115,7 +115,7 @@
    "t_vs_always_long": -0.91,
    "long_net_eur": 130026.0,
    "short_net_eur": -108609.0,
-   "seconds": 37
+   "seconds": 52
   },
   {
    "key": "val_56",
@@ -134,7 +134,7 @@
    "t_vs_always_long": -0.63,
    "long_net_eur": 112821.0,
    "short_net_eur": -15895.0,
-   "seconds": 69
+   "seconds": 97
   },
   {
    "key": "pooled",
@@ -153,7 +153,7 @@
    "t_vs_always_long": -0.64,
    "long_net_eur": 88388.0,
    "short_net_eur": 4015.0,
-   "seconds": 71
+   "seconds": 100
   },
   {
    "key": "split",
@@ -172,7 +172,7 @@
    "t_vs_always_long": -0.57,
    "long_net_eur": 132060.0,
    "short_net_eur": -16289.0,
-   "seconds": 72
+   "seconds": 100
   },
   {
    "key": "signal_size",
@@ -191,7 +191,7 @@
    "t_vs_always_long": 0.3,
    "long_net_eur": 234694.0,
    "short_net_eur": 11709.0,
-   "seconds": 71
+   "seconds": 100
   },
   {
    "key": "median",
@@ -210,7 +210,7 @@
    "t_vs_always_long": -1.21,
    "long_net_eur": 43643.0,
    "short_net_eur": -56025.0,
-   "seconds": 90
+   "seconds": 128
   },
   {
    "key": "regularised",
@@ -229,7 +229,7 @@
    "t_vs_always_long": -0.48,
    "long_net_eur": 156592.0,
    "short_net_eur": -41261.0,
-   "seconds": 36
+   "seconds": 50
   },
   {
    "key": "cap_100",
@@ -248,7 +248,7 @@
    "t_vs_always_long": -0.75,
    "long_net_eur": 90630.0,
    "short_net_eur": -7578.0,
-   "seconds": 70
+   "seconds": 100
   },
   {
    "key": "bagging",
@@ -267,7 +267,7 @@
    "t_vs_always_long": -0.63,
    "long_net_eur": 100710.0,
    "short_net_eur": 4359.0,
-   "seconds": 100
+   "seconds": 136
   },
   {
    "key": "two_stage",
@@ -286,7 +286,7 @@
    "t_vs_always_long": -1.44,
    "long_net_eur": 16177.0,
    "short_net_eur": -6485.0,
-   "seconds": 221
+   "seconds": 304
   },
   {
    "key": "no_weather",
@@ -305,7 +305,7 @@
    "t_vs_always_long": -1.84,
    "long_net_eur": -7367.0,
    "short_net_eur": -54982.0,
-   "seconds": 46
+   "seconds": 65
   },
   {
    "key": "no_spread_history",
@@ -324,7 +324,7 @@
    "t_vs_always_long": -0.44,
    "long_net_eur": 156854.0,
    "short_net_eur": -27012.0,
-   "seconds": 68
+   "seconds": 93
   },
   {
    "key": "no_da_prev",
@@ -343,7 +343,7 @@
    "t_vs_always_long": -0.11,
    "long_net_eur": 187943.0,
    "short_net_eur": -13825.0,
-   "seconds": 69
+   "seconds": 94
   },
   {
    "key": "start_december",
@@ -362,7 +362,7 @@
    "t_vs_always_long": -0.42,
    "long_net_eur": 124522.0,
    "short_net_eur": -13024.0,
-   "seconds": 77
+   "seconds": 105
   },
   {
    "key": "single_0",
@@ -381,7 +381,7 @@
    "t_vs_always_long": -0.27,
    "long_net_eur": 166416.0,
    "short_net_eur": -15683.0,
-   "seconds": 15
+   "seconds": 21
   },
   {
    "key": "single_1",
@@ -400,7 +400,7 @@
    "t_vs_always_long": -0.68,
    "long_net_eur": 113931.0,
    "short_net_eur": -21713.0,
-   "seconds": 15
+   "seconds": 21
   },
   {
    "key": "single_2",
@@ -419,7 +419,7 @@
    "t_vs_always_long": -0.43,
    "long_net_eur": 139144.0,
    "short_net_eur": -12234.0,
-   "seconds": 15
+   "seconds": 21
   },
   {
    "key": "single_3",
@@ -438,7 +438,7 @@
    "t_vs_always_long": -0.3,
    "long_net_eur": 155811.0,
    "short_net_eur": -11683.0,
-   "seconds": 15
+   "seconds": 21
   },
   {
    "key": "single_4",
@@ -457,7 +457,7 @@
    "t_vs_always_long": -1.35,
    "long_net_eur": 24324.0,
    "short_net_eur": -31872.0,
-   "seconds": 15
+   "seconds": 21
   },
   {
    "key": "seeds_5_9",
@@ -476,7 +476,7 @@
    "t_vs_always_long": -0.63,
    "long_net_eur": 116882.0,
    "short_net_eur": -15430.0,
-   "seconds": 73
+   "seconds": 100
   },
   {
    "key": "seeds_10_14",
@@ -495,30 +495,30 @@
    "t_vs_always_long": -0.56,
    "long_net_eur": 129604.0,
    "short_net_eur": -17548.0,
-   "seconds": 75
+   "seconds": 100
   }
  ],
  "provenance": {
-  "code_commit": "fd7252ba8ccc5f643aedac41b4a612757e7a781e",
+  "code_commit": "8a4b958355ac8583adbbfb9375cf9862f81bc1a6",
   "hf_dataset": "akderekaan/de-power-forecast-data",
   "hf_revisions": [
    "26ab8421347f4c0e312d195ebfb7e52f2a2c1384"
   ],
   "store": {
    "da": {
-    "rows": 43204,
+    "rows": 43876,
     "first_ts": "2025-09-30 22:00:00+00:00",
-    "last_ts": "2026-12-24 22:45:00+00:00"
+    "last_ts": "2026-12-31 22:45:00+00:00"
    },
    "load": {
-    "rows": 43204,
+    "rows": 43588,
     "first_ts": "2025-09-30 22:00:00+00:00",
-    "last_ts": "2026-12-24 22:45:00+00:00"
+    "last_ts": "2026-12-28 22:45:00+00:00"
    },
    "id_aep": {
-    "rows": 43396,
+    "rows": 43876,
     "first_ts": "2025-09-30 22:00:00+00:00",
-    "last_ts": "2026-12-26 22:45:00+00:00"
+    "last_ts": "2026-12-31 22:45:00+00:00"
    }
   },
   "use_load_forecast": false
